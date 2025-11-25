@@ -1,0 +1,186 @@
+;;;; Projeto
+;;;; Disciplina de IA - 2025 / 2026
+ 
+
+
+;;; Tabuleiros
+
+
+(defun tabuleiro-teste ()
+"Tabuleiro de teste sem nenhuma jogada realizada"
+  '(
+	 (nil nil 1 1 1 nil nil)
+	 (nil nil 1 1 1 nil nil)
+	 (1 1 1 1 1 1 1)
+	 (1 1 1 0 1 1 1)
+	 (1 1 1 1 1 1 1)
+	 (nil nil 1 1 1 nil nil)
+	 (nil nil 1 1 1 nil nil)
+	)
+)
+
+
+(defun linha (indice tabuleiro)
+  (nth (1- indice) tabuleiro))
+
+
+(defun coluna (indice tabuleiro)
+  (let ((col-index (1- indice)))
+    (mapcar (lambda (linha)
+              (nth col-index linha))
+            tabuleiro)))
+
+
+(defun celula (linha coluna tabuleiro)
+  (let ((lin-index (1- linha))
+        (col-index (1- coluna)))
+    (nth col-index (nth lin-index tabuleiro))))
+
+
+(defun celula-valida (linha coluna tabuleiro)
+  "Retorna T se a célula (linha, coluna) é jogável (valor 0 ou 1)."
+  (let* ((lin-index (1- linha))
+         (col-index (1- coluna))
+         (max-linhas (length tabuleiro)))
+    
+    ;; Verificar se linha existe
+    (if (or (< lin-index 0) (>= lin-index max-linhas))
+        nil
+
+      ;; Senão, verificar se a coluna existe dentro da linha
+      (let* ((linha-lista (nth lin-index tabuleiro))
+             (max-colunas (length linha-lista)))
+
+        (if (or (< col-index 0) (>= col-index max-colunas))
+            nil
+
+          ;; Senão, verificar se o valor é 0 ou 1
+          (let ((valor (nth col-index linha-lista)))
+            (if (or (equal valor 0) (equal valor 1))
+                t
+                nil)))))))
+
+
+(defun substituir-posicao (indice lista valor)
+  "Substitui o elemento na posição INDICE de LISTA por VALOR.
+   Índices começam em 1."
+  (cond
+    ;; Caso a lista esteja vazia → nada para substituir
+    ((null lista) nil)
+
+    ;; Quando chegamos ao índice desejado
+    ((= indice 1)
+     (cons valor (cdr lista)))
+
+    ;; Caso contrário, vamos descendo recursivamente
+    (t
+     (cons (car lista)
+           (substituir-posicao (1- indice) (cdr lista) valor)))))
+
+
+(defun substituir (linha coluna tabuleiro valor)
+  "Substitui o valor da célula (linha, coluna) no tabuleiro."
+  (let* ((linha-original (nth (1- linha) tabuleiro))
+         (linha-modificada
+          (substituir-posicao coluna linha-original valor)))
+    ;; Agora substituímos a linha modificada de volta no tabuleiro
+    (substituir-posicao linha tabuleiro linha-modificada)))
+
+
+(defun operador-cd (linha coluna tabuleiro)
+  "Executa a captura para a direita (cd) no tabuleiro, caso seja válida."
+  (let ((p (celula linha coluna tabuleiro))
+        (p1 (celula linha (+ coluna 1) tabuleiro))
+        (p2 (celula linha (+ coluna 2) tabuleiro)))
+
+    ;; Verificar padrão: 1 1 0
+    (if (and (equal p 1)
+             (equal p1 1)
+             (equal p2 0)
+             ;; verificar que as 3 posições são válidas
+             (celula-valida linha coluna tabuleiro)
+             (celula-valida linha (+ coluna 1) tabuleiro)
+             (celula-valida linha (+ coluna 2) tabuleiro))
+
+        ;; Jogada válida — substituir 3 posições
+        (let ((t1 (substituir linha coluna tabuleiro 0))
+              (t2 nil)
+              (t3 nil))
+          (setf t2 (substituir linha (+ coluna 1) t1 0))
+          (setf t3 (substituir linha (+ coluna 2) t2 1))
+          t3)
+
+      ;; Caso contrário, devolve NIL
+      nil)))
+
+
+(defun operador-ce (linha coluna tabuleiro)
+  "Captura Esquerda"
+  (let ((p  (celula linha coluna tabuleiro))
+        (p1 (celula linha (- coluna 1) tabuleiro))
+        (p2 (celula linha (- coluna 2) tabuleiro)))
+
+    (if (and (equal p 1)
+             (equal p1 1)
+             (equal p2 0)
+             (celula-valida linha coluna tabuleiro)
+             (celula-valida linha (- coluna 1) tabuleiro)
+             (celula-valida linha (- coluna 2) tabuleiro))
+
+        ;; substituir p → 0, p1 → 0, p2 → 1
+        (let ((t1 (substituir linha coluna tabuleiro 0))
+              (t2 nil)
+              (t3 nil))
+          (setf t2 (substituir linha (- coluna 1) t1 0))
+          (setf t3 (substituir linha (- coluna 2) t2 1))
+          t3)
+
+      nil)))
+
+
+(defun operador-cc (linha coluna tabuleiro)
+  "Captura Cima"
+  (let ((p  (celula linha coluna tabuleiro))
+        (p1 (celula (- linha 1) coluna tabuleiro))
+        (p2 (celula (- linha 2) coluna tabuleiro)))
+
+    (if (and (equal p 1)
+             (equal p1 1)
+             (equal p2 0)
+             (celula-valida linha coluna tabuleiro)
+             (celula-valida (- linha 1) coluna tabuleiro)
+             (celula-valida (- linha 2) coluna tabuleiro))
+
+        ;; substituições
+        (let ((t1 (substituir linha coluna tabuleiro 0))
+              (t2 nil)
+              (t3 nil))
+          (setf t2 (substituir (- linha 1) coluna t1 0))
+          (setf t3 (substituir (- linha 2) coluna t2 1))
+          t3)
+
+      nil)))
+
+
+(defun operador-cb (linha coluna tabuleiro)
+  "Captura Baixo"
+  (let ((p  (celula linha coluna tabuleiro))
+        (p1 (celula (+ linha 1) coluna tabuleiro))
+        (p2 (celula (+ linha 2) coluna tabuleiro)))
+
+    (if (and (equal p 1)
+             (equal p1 1)
+             (equal p2 0)
+             (celula-valida linha coluna tabuleiro)
+             (celula-valida (+ linha 1) coluna tabuleiro)
+             (celula-valida (+ linha 2) coluna tabuleiro))
+
+        ;; substituições
+        (let ((t1 (substituir linha coluna tabuleiro 0))
+              (t2 nil)
+              (t3 nil))
+          (setf t2 (substituir (+ linha 1) coluna t1 0))
+          (setf t3 (substituir (+ linha 2) coluna t2 1))
+          t3)
+
+      nil)))
