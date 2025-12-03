@@ -1,42 +1,182 @@
 ;;;; projeto.lisp
-;;;; Exemplo de interação com o utilizador sem lógica de puzzle ainda
+;;;; Versão sem leitura de ficheiros — os problemas estão definidos no próprio código
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Lista fixa de problemas 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defparameter *problemas*
+  '(
+    ;; Problema A
+    (
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+     (0 0 0 0 0 0 0)
+     (0 0 0 0 0 0 0)
+     (0 0 0 0 1 1 0)
+     (nil nil 0 1 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+    )
+
+    ;; Problema B
+    (
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+     (0 0 0 0 0 0 0)
+     (0 0 0 1 0 0 0)
+     (0 0 0 1 1 1 0)
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+    )
+
+    ;; Problema C
+    (
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+     (0 0 0 0 1 0 0)
+     (0 0 0 0 1 1 0)
+     (0 0 0 1 1 1 0)
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+    )
+
+    ;; Problema D
+    (
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 1 nil nil)
+     (0 0 0 0 1 1 0)
+     (0 0 0 0 1 1 1)
+     (0 0 0 1 1 1 1)
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+    )
+
+    ;; Problema E
+    (
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+     (0 0 0 1 1 1 1)
+     (0 0 0 0 1 1 1)
+     (0 0 0 1 1 1 1)
+     (nil nil 0 0 0 nil nil)
+     (nil nil 0 0 0 nil nil)
+    )
+
+    ;; Problema F
+    (
+     (nil nil 1 1 1 nil nil)
+     (nil nil 1 1 1 nil nil)
+     (1 1 1 1 1 1 1)
+     (1 1 1 0 1 1 1)
+     (1 1 1 1 1 1 1)
+     (nil nil 1 1 1 nil nil)
+     (nil nil 1 1 1 nil nil)
+    )
+  )
+  "Lista de todos os problemas disponíveis no sistema.")
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Escolher problema
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun escolher-problema ()
+  (format t "~%Escolha um problema (1 - ~a): " (length *problemas*))
+  (let ((idx (1- (read))))
+    (if (and (>= idx 0) (< idx (length *problemas*)))
+        (nth idx *problemas*)
+        (progn
+          (format t "Índice inválido, escolhendo problema 1.~%")
+          (first *problemas*)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Impressão do tabuleiro
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun imprimir-tabuleiro (tab)
+  "Imprime o tabuleiro (lista de listas). Usa '.' para nil."
+  (format t "~%")
+  (dotimes (i (length tab))
+    (dotimes (j (length (nth i tab)))
+      (let ((c (nth j (nth i tab))))
+        (format t "~a "
+                (cond
+                  ((null c) " ")
+                  ((= c 0) "0")
+                  ((= c 1) "1")
+                  (t "?")))))
+    (format t "~%"))
+  (format t "~%"))
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Placeholders dos algoritmos
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun executar-bfs (tab)
+  (format t "~% BFS ainda não implementado.~%")
+  (imprimir-tabuleiro tab)
+  nil)
+
+(defun executar-dfs (tab &optional (prof-max 25))
+  (format t "~% DFS ainda não implementado.~%Profundidade máxima: ~a~%" prof-max)
+  (imprimir-tabuleiro tab)
+  nil)
+
+(defun executar-astar (tab)
+  (format t "~% A* ainda não implementado.~%Heurística usada: ~a~%" (heuristica tab))
+  (imprimir-tabuleiro tab)
+  nil)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Mostrar resultado
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun mostrar-resultado (result)
+  (format t "~%===== RESULTADO =====~%")
+  (if (null result)
+      (format t "Nenhum resultado (algoritmo ainda não implementado).~%")
+      (format t "Resultado recebido: ~a~%" result)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Menu principal
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun mostrar-menu ()
-  "Mostra o menu principal para o utilizador."
   (format t "~%===== Menu do Solitário =====~%")
-  (format t "1 - Ver tabuleiro inicial~%")
-  (format t "2 - Escolher algoritmo de busca~%")
-  (format t "3 - Sair~%")
+  (format t "1 - Ver tabuleiro de um problema~%")
+  (format t "2 - Resolver com BFS (placeholder)~%")
+  (format t "3 - Resolver com DFS (placeholder)~%")
+  (format t "4 - Resolver com A*  (placeholder)~%")
+  (format t "5 - Sair~%")
   (format t "Escolha uma opção: "))
 
-(defun mostrar-tabuleiro-exemplo ()
-  "Mostra um tabuleiro de exemplo."
-  (format t "~%Tabuleiro inicial de exemplo:~%")
-  (format t "1 1 1~%")
-  (format t "1 0 1~%")
-  (format t "1 1 1~%"))
-
-(defun escolher-algoritmo-simples ()
-  "Menu de escolha de algoritmo sem chamar funções reais."
-  (format t "~%Escolha o algoritmo de busca:~%")
-  (format t "1 - BFS (Largura Primeiro)~%")
-  (format t "2 - DFS (Profundidade Primeiro)~%")
-  (format t "3 - A*~%")
-  (format t "Digite a opção: ")
-  (let ((opcao (read)))
-    (cond
-      ((= opcao 1) (format t "Você escolheu BFS.~%"))
-      ((= opcao 2) (format t "Você escolheu DFS.~%"))
-      ((= opcao 3) (format t "Você escolheu A*.~%"))
-      (t (format t "Opção inválida.~%")))))
-
-(defun main-simples ()
-  "Loop de interação com o utilizador."
+(defun main ()
   (loop
-     (mostrar-menu)
-     (let ((opcao (read)))
-       (cond
-         ((= opcao 1) (mostrar-tabuleiro-exemplo))
-         ((= opcao 2) (escolher-algoritmo-simples))
-         ((= opcao 3) (format t "Saindo...~%") (return))
-         (t (format t "Opção inválida. Tente novamente.~%"))))))
+    (mostrar-menu)
+    (let ((op (read)))
+      (cond
+        ((= op 1)
+         (let ((tab (escolher-problema)))
+           (format t "~%Tabuleiro escolhido:~%")
+           (imprimir-tabuleiro tab)))
+
+        ((= op 2)
+         (let ((tab (escolher-problema)))
+           (mostrar-resultado (executar-bfs tab))))
+
+        ((= op 3)
+         (let ((tab (escolher-problema)))
+           (mostrar-resultado (executar-dfs tab))))
+
+        ((= op 4)
+         (let ((tab (escolher-problema)))
+           (mostrar-resultado (executar-astar tab))))
+
+        ((= op 5)
+         (format t "~%Saindo...~%")
+         (return))
+
+        (t
+         (format t "~%Opção inválida.~%"))))))
+
