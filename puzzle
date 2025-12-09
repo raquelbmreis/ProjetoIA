@@ -1,156 +1,99 @@
 
-;;; =====================================================
-;;;  Estados iniciais dos problemas
-;;; =====================================================
-(defparameter *problema-A*
- '((nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)
-       (0 0 0 0 0 0 0)
-       (0 0 0 0 0 0 0)
-       (0 0 0 0 1 1 0)
-   (nil nil 0 1 0 nil nil)
-   (nil nil 0 0 0 nil nil)))
-
-(defparameter *problema-B*
- '((nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)
-       (0 0 0 0 0 0 0)
-       (0 0 0 1 0 0 0)
-       (0 0 0 1 1 1 0)
-   (nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)))
-
-(defparameter *problema-C*
- '((nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)
-       (0 0 0 0 1 0 0)
-       (0 0 0 0 1 1 0)
-       (0 0 0 1 1 1 0)
-   (nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)))
-
-(defparameter *problema-D*
- '((nil nil 0 0 0 nil nil)
-   (nil nil 0 0 1 nil nil)
-       (0 0 0 0 1 1 0)
-       (0 0 0 0 1 1 1)
-       (0 0 0 1 1 1 1)
-   (nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)))
-
-(defparameter *problema-E*
- '((nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)
-       (0 0 0 1 1 1 1)
-       (0 0 0 0 1 1 1)
-       (0 0 0 1 1 1 1)
-   (nil nil 0 0 0 nil nil)
-   (nil nil 0 0 0 nil nil)))
-
-(defparameter *problema-F*
- '((nil nil 1 1 1 nil nil)
-   (nil nil 1 1 1 nil nil)
-       (1 1 1 1 1 1 1)
-       (1 1 1 0 1 1 1)
-       (1 1 1 1 1 1 1)
-   (nil nil 1 1 1 nil nil)
-   (nil nil 1 1 1 nil nil)))
-
-;;; -----------------------------------------------------
-;;; Devolver o valor na posição (row, col)
-;;; -----------------------------------------------------
-
 (defun get-cell (state row col)
+  "Retornar o valor na posição (row, col) do tabuleiro."
   (when (and (>= row 1) (<= row 7) (>= col 1) (<= col 7))
-    (let ((linha (nth (1- row) state)))  ; Pega a linha
+    (let ((linha (get-nth (1- row) state)))
       (when linha
-        (nth (1- col) linha)))))          ; Pega a coluna dessa linha
+        (get-nth (1- col) linha)))))
 
-;;; -----------------------------------------------------
-;;; Alterar uma posição
-;;; -----------------------------------------------------
-
+(defun get-nth (n lst)
+  (if (or (null lst) (< n 0))
+      nil
+      (if (zerop n)
+          (car lst)
+          (get-nth (1- n) (cdr lst)))))
+          
 (defun set-cell (state row col value)
-  (let* ((new-state (copy-tree state))
-         (linha (nth (1- row) new-state)))  ; Pega a linha
-    (when linha
-      (setf (nth (1- col) linha) value))    ; Altera a coluna dessa linha
-    new-state))
+  "Alterar valor, retornando um novo estado"
+  (replace-nth 
+   (1- row)
+   (replace-nth (1- col) value (get-nth (1- row) state))
+   state))
 
-;;; -----------------------------------------------------
-;;; Imprimir o tabuleiro no terminal
-;;; -----------------------------------------------------
-(defun print-board (state)
-  (format t "~%")
-  (dolist (row state)
-    (dolist (cell row)
-      (format t "~a " (if (null cell) " " cell)))
-    (format t "~%"))
-  (format t "~%"))
+(defun replace-nth (n new-value lst)
+  (cond
+    ((null lst) nil)
+    ((zerop n) (cons new-value (cdr lst)))
+    (t (cons (car lst) (replace-nth (1- n) new-value (cdr lst))))))
 
-;;; -----------------------------------------------------
-;;; Contar quantos pinos (1) existem no tabuleiro
-;;; -----------------------------------------------------
-
-(defun count-ones (state)
-  (if (null state) 
-      0
-      (+ (count 1 (car state)) 
-         (count-ones (cdr state)))))
-
-;;; -----------------------------------------------------
-;;; Verificar se um movimento é válido
-;;; -----------------------------------------------------
-
-(defun movimento-valido (state row col drow dcol)
-  (let* ((r1 row)                    ; Origem
-         (c1 col)
-         (r2 (+ r1 drow))            ; Posição saltada
-         (c2 (+ c1 dcol))
-         (r3 (+ r1 (* 2 drow)))      ; Destino
-         (c3 (+ c1 (* 2 dcol))))
-    (and
-     ;; Verifica se a casa inicial tem pino
-     (equal (get-cell state r1 c1) 1)
-     ;; Verifica se a casa intermediária tem pino
-     (equal (get-cell state r2 c2) 1)
-     ;; Verifica se o destino está vazio
-     (equal (get-cell state r3 c3) 0))))
-
-;;; -----------------------------------------------------
-;;; Aplicar um movimento
-;;; -----------------------------------------------------
-
-(defun aplicar-movimento (state row col drow dcol)
-  (if (not (movimento-valido state row col drow dcol))
-      nil  ; Retorna NIL se o movimento for inválido
-      (let* ((r1 row)
-             (c1 col)
-             (r2 (+ row drow))           ; Posição saltada
-             (c2 (+ col dcol))
-             (r3 (+ row (* 2 drow)))     ; Destino
-             (c3 (+ col (* 2 dcol)))
-             (new (copy-tree state)))
-        ;; Origem fica vazia
-        (setf (nth (1- c1) (nth (1- r1) new)) 0)
-        ;; Casa intermediária fica vazia
-        (setf (nth (1- c2) (nth (1- r2) new)) 0)
-        ;; Destino recebe o pino
-        (setf (nth (1- c3) (nth (1- r3) new)) 1)
-        new)))
-
-;;; -----------------------------------------------------
-;;; Operadores de captura
-;;; -----------------------------------------------------
-
-(defun captura-direita (state row col)
+(defun operador-cd (state row col)
   (aplicar-movimento state row col 0 1))
 
-(defun captura-esquerda (state row col)
+(defun operador-ce (state row col)
   (aplicar-movimento state row col 0 -1))
 
-(defun captura-cima (state row col)
+(defun operador-cc (state row col)
   (aplicar-movimento state row col -1 0))
 
-(defun captura-baixo (state row col)
+(defun operador-cb (state row col)
   (aplicar-movimento state row col 1 0))
+
+(defun aplicar-movimento (state row col drow dcol)
+  "Aplicar um movimento"
+  (when (movimento-valido-p state row col drow dcol)
+    (let* ((r1 row)
+           (c1 col)
+           (r2 (+ row drow))
+           (c2 (+ col dcol))
+           (r3 (+ row (* 2 drow)))
+           (c3 (+ col (* 2 dcol))))
+      (set-cell 
+       (set-cell 
+        (set-cell state r1 c1 0)
+        r2 c2 0)
+       r3 c3 1))))
+
+(defun movimento-valido-p (state row col drow dcol)
+  "Verificar se um movimento é válido."
+  (let* ((r1 row) "Origem"
+         (c1 col) 
+         (r2 (+ r1 drow)) "Casa intermedia"
+         (c2 (+ c1 dcol))
+         (r3 (+ r1 (* 2 drow))) "Casa final"
+         (c3 (+ c1 (* 2 dcol))))
+    (and
+     (equal (get-cell state r1 c1) 1)
+     (equal (get-cell state r2 c2) 1)
+     (equal (get-cell state r3 c3) 0))))
+
+(defun tentar-movimentos (state row col)
+  "Tentar os 4 movimentos possíveis a partir de (row, col)."
+  (append
+   (let ((novo (operador-cd state row col)))
+     (when novo (list (list 'cd row col novo))))
+   (let ((novo (operador-ce state row col)))
+     (when novo (list (list 'ce row col novo))))
+   (let ((novo (operador-cc state row col)))
+     (when novo (list (list 'cc row col novo))))
+   (let ((novo (operador-cb state row col)))
+     (when novo (list (list 'cb row col novo))))))
+
+(defun gerar-sucessores-linha (state row cols)
+  "Gera sucessores para todas as colunas de uma linha."
+  (if (null cols)
+      nil
+      (append
+       (when (equal (get-cell state row (car cols)) 1)
+         (tentar-movimentos state row (car cols)))
+       (gerar-sucessores-linha state row (cdr cols)))))
+
+(defun gerar-sucessores-tabuleiro (state rows cols)
+  "Gera sucessores para todas as linhas do tabuleiro."
+  (if (null rows)
+      nil
+      (append (gerar-sucessores-linha state (car rows) cols)
+              (gerar-sucessores-tabuleiro state (cdr rows) cols))))
+
+(defun sucessores (state)
+  "Retornar lista de todos os sucessores possíveis de um estado"
+  (gerar-sucessores-tabuleiro state (range 1 7) (range 1 7)))
