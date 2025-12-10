@@ -11,15 +11,24 @@
 "Retornar o valor na posição (row, col) do tabuleiro."
   ;;Verificar se as coordenadas estão no limite do tabuleiro
   (when (and (>= row 1) (<= row 7) (>= col 1) (<= col 7))
-    (let ((linha (nth (1- row) state)))
+    (let ((linha (get-nth (1- row) state))) 
       (when linha
-        (nth (1- col) linha)))))
+        (get-nth (1- col) linha)))))
+
+(defun get-nth (n lst)
+  (if (or (null lst) (< n 0))
+      nil
+      ;; Se n for 0, retorna o primeiro elemento da lista
+      (if (zerop n)
+          (car lst)
+           ;; Caso contrário, faz uma chamada recursiva para o próximo elemento da lista
+          (get-nth (1- n) (cdr lst)))))
 
 (defun atualizar-valor (state row col value)
   "Alterar valor, retornando um novo estado"
-  (substituir-elemento
+  (substituir-elemento 
    (1- row)
-   (substituir-elemento (1- col) value (nth (1- row) state))
+   (substituir-elemento (1- col) value (get-nth (1- row) state))
    state))
 
 (defun substituir-elemento (n new-value lst)
@@ -44,53 +53,38 @@
   "Aplicar um movimento"
   (when (movimento-valido-p state row col drow dcol)
     (let* ((r1 row)
+    (let* ((r1 row)  ;;Origem
            (c1 col)
            (r2 (+ row drow))
+           (r2 (+ row drow)) ;;Casa intermedia
            (c2 (+ col dcol))
            (r3 (+ row (* 2 drow)))
+           (r3 (+ row (* 2 drow))) ;;Casa final
            (c3 (+ col (* 2 dcol))))
-      (atualizar-valor
-       (atualizar-valor
+      (atualizar-valor 
+       (atualizar-valor 
         (atualizar-valor state r1 c1 0)
         r2 c2 0)
        r3 c3 1))))
+        (atualizar-valor state r1 c1 0) ;;Alterar casa inicial para 0
+        r2 c2 0) ;;Alterar casa intermédia para 0
+       r3 c3 1)))) ;;Alterar casa final para 1
 
 (defun movimento-valido-p (state row col drow dcol)
   "Verificar se um movimento é válido."
-  (let* ((r1 row) ;;Origem
-         (c1 col)
-         (r2 (+ r1 drow)) ;;Casa intermedia
-         (c2 (+ c1 dcol))
-         (r3 (+ r1 (* 2 drow))) ;;Casa final
-         (c3 (+ c1 (* 2 dcol))))
-    (and
-     (equal (obter-elemento state r1 c1) 1)
-     (equal (obter-elemento state r2 c2) 1)
-     (equal (obter-elemento state r3 c3) 0))))
-
-(defun tentar-movimentos (state row col)
-  "Tentar os 4 movimentos possíveis a partir de (row, col)."
-  (append
-   (let ((novo (operador-cd state row col)))
-     (when novo (list (list 'cd row col novo))))
-   (let ((novo (operador-ce state row col)))
-     (when novo (list (list 'ce row col novo))))
-   (let ((novo (operador-cc state row col)))
-     (when novo (list (list 'cc row col novo))))
-   (let ((novo (operador-cb state row col)))
      (when novo (list (list 'cb row col novo))))))
 
 (defun gerar-sucessores-linha (state row cols)
   "Gera sucessores para todas as colunas de uma linha."
+  "Gerar sucessores para todas as colunas de uma linha."
   (if (null cols)
       nil
       (append
-       (when (equal (obter-elemento state row (car cols)) 1)
-         (tentar-movimentos state row (car cols)))
        (gerar-sucessores-linha state row (cdr cols)))))
 
 (defun gerar-sucessores-tabuleiro (state rows cols)
   "Gera sucessores para todas as linhas do tabuleiro."
+  "Gerar sucessores para todas as linhas do tabuleiro."
   (if (null rows)
       nil
       (append (gerar-sucessores-linha state (car rows) cols)
@@ -98,50 +92,27 @@
 
 (defun sucessores (state)
   "Retornar lista de todos os sucessores possíveis de um estado"
+  "Retornar todos os sucessores possíveis de um estado"
   (gerar-sucessores-tabuleiro state (range 1 7) (range 1 7)))
 
 (defun range (start end)
   "Gera lista de números de start até end (inclusive)."
+"Gerar indices 
   (if (> start end)
       nil
       (cons start (range (1+ start) end))))
 
 (defun objetivo-p (state)
   "Verifica se o estado é solução (apenas 1 pino restante)"
+(defun final (state)
+  "Verifica se o estado só um pino restante
   (= (count-ones state) 1))
 
 (defun count-ones (state)
-  (if (null state) 0
-      (+ (count 1 (car state)) (count-ones (cdr state)))))
-
-(defun heuristica-base (state)
-  "Heurística fornecida no enunciado: h(x) = 1 / (o(x) + 1)
-   o(x) - nº de peças possíveis de serem movidas."
-  (let ((pecas-moviveis (contar-pecas-moviveis-tabuleiro state (range 1 7) (range 1 7))))
-    (/ 1.0 (+ pecas-moviveis 1))))
-
-(defun contar-pecas-moviveis-linha (state row cols)
-  "Conta quantas peças podem ser movidas numa linha."
-  (if (null cols)
-      0
-      (let ((col (car cols)))
-        (+ (if (and (equal (obter-elemento state row col) 1)
-                    (or (movimento-valido-p state row col 0 1)
-                        (movimento-valido-p state row col 0 -1)
-                        (movimento-valido-p state row col -1 0)
-                        (movimento-valido-p state row col 1 0)))
-               1
-               0)
-           (contar-pecas-moviveis-linha state row (cdr cols))))))
-
-(defun contar-pecas-moviveis-tabuleiro (state rows cols)
-  "Conta quantas peças podem ser movidas no tabuleiro todo."
-  (if (null rows)
-      0
-      (+ (contar-pecas-moviveis-linha state (car rows) cols)
          (contar-pecas-moviveis-tabuleiro state (cdr rows) cols))))
 
 (defun print-board (state)
+"Imprimir tabuleiro formatado"
   (format t "~%")
   (dolist (row state)
     (dolist (cell row)
