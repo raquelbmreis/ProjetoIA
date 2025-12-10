@@ -1,5 +1,5 @@
 ;;;; projeto.lisp
-;;;; Versão sem leitura de ficheiros — os problemas estão definidos no próprio código
+;;;; VersÄƒo sem leitura de ficheiros â€” os problemas estÄƒo definidos no prÃ³prio cÃ³digo
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Lista fixa de problemas 
@@ -73,7 +73,7 @@
      (nil nil 1 1 1 nil nil)
     )
   )
-  "Lista de todos os problemas disponíveis no sistema.")
+  "Lista de todos os problemas disponÃ­veis no sistema.")
 
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -86,11 +86,11 @@
     (if (and (>= idx 0) (< idx (length *problemas*)))
         (nth idx *problemas*)
         (progn
-          (format t "Índice inválido, escolhendo problema 1.~%")
+          (format t "Ãndice invÃ¡lido, escolhendo problema 1.~%")
           (first *problemas*)))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; Impressão do tabuleiro
+;;; ImpressÄƒo do tabuleiro
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun imprimir-tabuleiro (tab)
@@ -110,23 +110,66 @@
 
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; Placeholders dos algoritmos
+;;; FunÃ§Ãµes adaptadoras para os algoritmos de procura
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun solucao-no-p (no)
+  (objetivo-p (no-estado no)))
+
+(defun sucessores-para-no (no operadores algoritmo &optional profundidade-max)
+  (declare (ignore operadores))
+  (if (and (eq algoritmo 'dfs) 
+           (>= (no-g no) profundidade-max))
+      nil
+      (let ((sucessores (sucessores (no-estado no)))
+            (nos-sucessores nil))
+        (dolist (s sucessores (nreverse nos-sucessores))
+          (let* ((operador (first s))
+                 (linha (second s))
+                 (coluna (third s))
+                 (novo-estado (fourth s))
+                 (novo-no (criar-no novo-estado 
+                                    no 
+                                    (list operador linha coluna) 
+                                    (1+ (no-g no)))))
+            (push novo-no nos-sucessores))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; ExecuÃ§Ã£o dos algoritmos
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun executar-bfs (tab)
-  (format t "~% BFS ainda não implementado.~%")
-  (imprimir-tabuleiro tab)
-  nil)
+  (let* ((no-inicial (criar-no tab))
+         (resultado (bfs no-inicial 
+                         #'solucao-no-p 
+                         #'sucessores-para-no 
+                         nil)))  ; operadores nÃ£o sÃ£o usados
+    (if resultado
+        (progn
+          (format t "~%SoluÃ§Äƒo encontrada com BFS!~%")
+          (reconstruir-caminho resultado))
+        (format t "~%Nenhuma soluÃ§Äƒo encontrada com BFS.~%"))))
 
 (defun executar-dfs (tab &optional (prof-max 25))
-  (format t "~% DFS ainda não implementado.~%Profundidade máxima: ~a~%" prof-max)
-  (imprimir-tabuleiro tab)
-  nil)
+  (let* ((no-inicial (criar-no tab))
+         (resultado (dfs no-inicial 
+                         #'solucao-no-p 
+                         #'sucessores-para-no 
+                         nil   ; operadores
+                         prof-max)))
+    (if resultado
+        (progn
+          (format t "~%SoluÃ§Äƒo encontrada com DFS!~%")
+          (reconstruir-caminho resultado))
+        (format t "~%Nenhuma soluÃ§Äƒo encontrada com DFS.~%"))))
 
 (defun executar-astar (tab)
-  (format t "~% A* ainda não implementado.~%Heurística usada: ~a~%" (heuristica tab))
-  (imprimir-tabuleiro tab)
-  nil)
+  (let ((resultado (astar-search tab)))
+    (if (getf resultado :found-p)
+        (progn
+          (format t "~%SoluÃ§Äƒo encontrada com A*!~%")
+          (getf resultado :path))
+        (format t "~%Nenhuma soluÃ§Äƒo encontrada com A*.~%"))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Mostrar resultado
@@ -135,21 +178,27 @@
 (defun mostrar-resultado (result)
   (format t "~%===== RESULTADO =====~%")
   (if (null result)
-      (format t "Nenhum resultado (algoritmo ainda não implementado).~%")
-      (format t "Resultado recebido: ~a~%" result)))
+      (format t "Nenhum resultado (algoritmo ainda nÄƒo implementado).~%")
+      (progn
+        (format t "SoluÃ§Äƒo encontrada com ~a passos:~%" (1- (length result)))
+        (dolist (passo result)
+          (let ((acao (car passo))
+                (estado (cdr passo)))
+            (format t "AÃ§Äƒo: ~a~%" acao)
+            (imprimir-tabuleiro estado))))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Menu principal
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun mostrar-menu ()
-  (format t "~%===== Menu do Solitário =====~%")
+  (format t "~%===== Menu do SolitÃ¡rio =====~%")
   (format t "1 - Ver tabuleiro de um problema~%")
-  (format t "2 - Resolver com BFS (placeholder)~%")
-  (format t "3 - Resolver com DFS (placeholder)~%")
-  (format t "4 - Resolver com A*  (placeholder)~%")
+  (format t "2 - Resolver com BFS~%")
+  (format t "3 - Resolver com DFS~%")
+  (format t "4 - Resolver com A*~%")
   (format t "5 - Sair~%")
-  (format t "Escolha uma opção: "))
+  (format t "Escolha uma opÃ§Äƒo: "))
 
 (defun main ()
   (loop
@@ -178,5 +227,4 @@
          (return))
 
         (t
-         (format t "~%Opção inválida.~%"))))))
-
+         (format t "~%OpÃ§Äƒo invÃ¡lida.~%"))))))
