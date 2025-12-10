@@ -52,17 +52,17 @@
 (defun aplicar-movimento (state row col drow dcol)
   "Aplicar um movimento"
   (when (movimento-valido-p state row col drow dcol)
-    (let* ((r1 row)
+    (let* ((r1 row)  ;;Origem
            (c1 col)
-           (r2 (+ row drow))
+           (r2 (+ row drow)) ;;Casa intermedia
            (c2 (+ col dcol))
-           (r3 (+ row (* 2 drow)))
+           (r3 (+ row (* 2 drow))) ;;Casa final
            (c3 (+ col (* 2 dcol))))
       (atualizar-valor 
        (atualizar-valor 
-        (atualizar-valor state r1 c1 0)
-        r2 c2 0)
-       r3 c3 1))))
+        (atualizar-valor state r1 c1 0) ;;Alterar casa inicial para 0
+        r2 c2 0) ;;Alterar casa intermédia para 0
+       r3 c3 1)))) ;;Alterar casa final para 1
 
 (defun movimento-valido-p (state row col drow dcol)
   "Verificar se um movimento é válido."
@@ -90,7 +90,7 @@
      (when novo (list (list 'cb row col novo))))))
 
 (defun gerar-sucessores-linha (state row cols)
-  "Gera sucessores para todas as colunas de uma linha."
+  "Gerar sucessores para todas as colunas de uma linha."
   (if (null cols)
       nil
       (append
@@ -99,24 +99,24 @@
        (gerar-sucessores-linha state row (cdr cols)))))
 
 (defun gerar-sucessores-tabuleiro (state rows cols)
-  "Gera sucessores para todas as linhas do tabuleiro."
+  "Gerar sucessores para todas as linhas do tabuleiro."
   (if (null rows)
       nil
       (append (gerar-sucessores-linha state (car rows) cols)
               (gerar-sucessores-tabuleiro state (cdr rows) cols))))
 
 (defun sucessores (state)
-  "Retornar lista de todos os sucessores possíveis de um estado"
+  "Retornar todos os sucessores possíveis de um estado"
   (gerar-sucessores-tabuleiro state (range 1 7) (range 1 7)))
 
 (defun range (start end)
-  "Gera lista de números de start até end (inclusive)."
+"Gerar indices 
   (if (> start end)
       nil
       (cons start (range (1+ start) end))))
 
-(defun objetivo-p (state)
-  "Verifica se o estado é solução (apenas 1 pino restante)"
+(defun final (state)
+  "Verifica se o estado só um pino restante
   (= (count-ones state) 1))
 
 (defun count-ones (state)
@@ -151,6 +151,7 @@
          (contar-pecas-moviveis-tabuleiro state (cdr rows) cols))))
 
 (defun print-board (state)
+"Imprimir tabuleiro formatado
   (format t "~%")
   (dolist (row state)
     (dolist (cell row)
@@ -158,3 +159,4 @@
     (format t "~%"))
   (format t "~%")
   (values) )
+
