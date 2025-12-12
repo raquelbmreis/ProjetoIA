@@ -1,4 +1,4 @@
-;; procura.lisp - Algoritmos de procura com IDA* otimizado
+;; procura.lisp - Algoritmos de procura
 
 (defstruct no
   estado
@@ -142,6 +142,91 @@
   (dfs-iterativo fila-abertos lista-fechados solucaop func-sucessores 
                  operadores profundidade-max gerados expandidos tempo-inicio))
 
+;;Heuristica fornecida no enunciado
+(defun heuristica-base (state)
+  "Heurística fornecida no enunciado: h(x) = 1 / (o(x) + 1)
+   o(x) - nº de peças possíveis de serem movidas."
+  (let ((pecas-moviveis (contar-pecas-moviveis-tabuleiro state (range 1 7) (range 1 7))))
+    (if (zerop (+ pecas-moviveis 1))
+        0
+        (/ 1.0 (+ pecas-moviveis 1)))))
+
+(defun contar-pecas-moviveis-linha (state row cols)
+  "Conta quantas peças podem ser movidas numa linha."
+  (if (null cols)
+      0
+      (let ((col (car cols)))
+        (+ (if (and (equal (obter-elemento state row col) 1)
+                    (or (movimento-valido state row col 0 1)
+                        (movimento-valido state row col 0 -1)
+                        (movimento-valido state row col -1 0)
+                        (movimento-valido state row col 1 0)))
+               1
+               0)
+           (contar-pecas-moviveis-linha state row (cdr cols))))))
+
+(defun contar-pecas-moviveis-tabuleiro (state rows cols)
+  "Conta quantas peças podem ser movidas no tabuleiro todo."
+  (if (null rows)
+      0
+      (+ (contar-pecas-moviveis-linha state (car rows) cols)
+         (contar-pecas-moviveis-tabuleiro state (cdr rows) cols))))
+
+;; Heuristica - número de pinos - 1
+(defun heuristica-pinos-menos-1 (state)
+  "Heurística admissível: número de pinos - 1
+   É admissível porque cada jogada remove exatamente 1 pino."
+  (let ((num-pinos (contar-uns state)))
+    (if (<= num-pinos 1)
+        0
+        (1- num-pinos))))
+
+;; Heuristica - pinos isolados
+(defun heuristica-pinos-isolados (state)
+  "Heurística melhorada que considera pinos isolados e bloqueados"
+  (let* ((num-pinos (contar-uns state))
+         (base (if (<= num-pinos 1) 0 (1- num-pinos)))
+         (isolados (contar-pinos-problematicos state)))
+    (+ base (* 2.0 isolados))))  ; Penalidade maior para pinos problemáticos
+
+(defun contar-pinos-problematicos (state)
+  "Conta pinos isolados ou em cantos (mais difíceis de capturar)"
+  (labels ((num-vizinhos (row col)
+             (let ((count 0))
+               (when (equal (obter-elemento state (1+ row) col) 1) (incf count))
+               (when (equal (obter-elemento state (1- row) col) 1) (incf count))
+               (when (equal (obter-elemento state row (1+ col)) 1) (incf count))
+               (when (equal (obter-elemento state row (1- col)) 1) (incf count))
+               count))
+           (eh-canto (row col)
+             (or (and (= row 1) (member col '(3 4 5)))
+                 (and (= row 7) (member col '(3 4 5)))
+                 (and (= col 1) (member row '(3 4 5)))
+                 (and (= col 7) (member row '(3 4 5)))))
+           (aux (row col acc)
+             (cond
+               ((> row 7) acc)
+               ((> col 7) (aux (1+ row) 1 acc))
+               (t (let ((val (obter-elemento state row col)))
+                    (aux row (1+ col)
+                         (if (and (numberp val) (= val 1))
+                             (let ((vizinhos (num-vizinhos row col)))
+                               (cond
+                                 ((= vizinhos 0) (+ acc 3))  ; Isolado total
+                                 ((and (= vizinhos 1) (eh-canto row col)) (+ acc 2))  ; Canto com 1 vizinho
+                                 ((= vizinhos 1) (+ acc 1))  ; Quase isolado
+                                 (t acc)))
+                             acc)))))))
+    (aux 1 1 0)))
+
+(defun heuristica (state &optional (tipo 1))
+  "Chama heurística: 1=base, 2=pinos-menos-1, 3=pinos-isolados-v2"
+  (cond
+    ((= tipo 1) (heuristica-base state))
+    ((= tipo 2) (heuristica-pinos-menos-1 state))
+    ((= tipo 3) (heuristica-pinos-isolados state))
+    (t (heuristica-pinos-menos-1 state))))
+
 
 ;; A* - ALGORITMO A-STAR 
 
@@ -160,7 +245,7 @@
     (construir no nil)))
 
 ;; Ordena lista aberta por valor f crescente 
-(defun ordenar-open-por-f (open)
+(defun ordenar-aberto-por-f (open)
   (sort (copy-list open) #'(lambda (a b) (< (no-f a) (no-f b)))))
 
 ;; Verifica se estado já foi processado com custo menor ou igual
@@ -225,7 +310,7 @@
            :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
     (t
      (let* (;; Ordena por f para pegar o melhor
-            (open-ordenado (ordenar-open-por-f open))
+            (open-ordenado (ordenar-aberto-por-f open))
             (node (car open-ordenado))      ; Nó com menor f
             (resto-open (cdr open-ordenado))
             (estado (no-estado node))
@@ -249,7 +334,7 @@
                            tipo-heuristica tempo-inicio))))))))
 
 ;; Função principal do A* 
-(defun astar-search (estado-inicial &optional (tipo-heuristica 1) (max-expanded nil))
+(defun pesquisa-astar (estado-inicial &optional (tipo-heuristica 1) (max-expanded nil))
   (declare (ignore max-expanded))
   (let* ((raiz (criar-no estado-inicial nil nil 0 tipo-heuristica))
          (tempo-inicio (get-internal-real-time)))
@@ -258,15 +343,15 @@
 
 ;; Conta número de pinos (1s) no tabuleiro
 ;; Usado por algumas heurísticas
-(defun count-ones (state)
+(defun contar-uns (state)
   "Conta número de pinos (1s) no tabuleiro"
   (if (null state)
       0
-      (+ (count 1 (car state)) (count-ones (cdr state)))))
+      (+ (count 1 (car state)) (contar-uns (cdr state)))))
 
 ;; IDA* - ITERATIVE DEEPENING A* 
 
-(defun ida-star-search-optimized (estado-inicial &optional (tipo-heuristica 2) (limite-maximo most-positive-fixnum) (logging nil))
+(defun pesquisa-ida-estrela(estado-inicial &optional (tipo-heuristica 2) (limite-maximo most-positive-fixnum) (logging nil))
   "IDA* otimizado com transposition table funcional"
   (declare (optimize (speed 3) (safety 0) (space 0) (debug 0)))
   

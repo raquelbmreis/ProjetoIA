@@ -228,7 +228,7 @@
   (format t "Escolha: ")
   (let ((tipo-heuristica (read)))
     (if (or (= tipo-heuristica 1) (= tipo-heuristica 2) (= tipo-heuristica 3))
-        (let* ((resultado (astar-search tab tipo-heuristica)) 
+        (let* ((resultado (pesquisa-astar tab tipo-heuristica)) 
                (caminho (getf resultado :path))
                (tempo (getf resultado :tempo)))
           (if (getf resultado :found-p)
@@ -241,7 +241,7 @@
         ;; Escolha inválida: usa heurística 1 por default
         (progn
           (format t "~%Tipo de heuristica invalido. Usando heuristica base.~%")
-          (let* ((resultado (astar-search tab 1))
+          (let* ((resultado (pesquisa-astar tab 1))
                  (caminho (getf resultado :path))
                  (tempo (getf resultado :tempo)))
             (if (getf resultado :found-p)
@@ -263,7 +263,7 @@
            (logging (or (string-equal resposta "s") (string-equal resposta "sim")
                         (string-equal resposta "y") (string-equal resposta "yes"))))
       (if (or (= tipo-heuristica 1) (= tipo-heuristica 2))
-          (let* ((resultado (ida-star-search-optimized tab tipo-heuristica most-positive-fixnum logging))
+          (let* ((resultado (pesquisa-ida-estrela tab tipo-heuristica most-positive-fixnum logging))
                  (caminho (getf resultado :path))
                  (tempo (getf resultado :tempo)))
             (if (getf resultado :found-p)
@@ -276,7 +276,7 @@
           ;; Heurística inválida: usa 1 por padrão
           (progn
             (format t "~%Tipo de heuristica invalido. Usando heuristica base.~%")
-            (let* ((resultado (ida-star-search-optimized tab 1 most-positive-fixnum logging))
+            (let* ((resultado (pesquisa-ida-estrela tab 1 most-positive-fixnum logging))
                    (caminho (getf resultado :path))
                    (tempo (getf resultado :tempo)))
               (if (getf resultado :found-p)
