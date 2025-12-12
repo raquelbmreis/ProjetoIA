@@ -1,155 +1,384 @@
-;;; procura.lisp - Algoritmos de Procura
-
-;;; ----------------------------------------------------------------------------------------------------
-;;; Estrutura de Nó
-;;; ----------------------------------------------------------------------------------------------------
+;; procura.lisp - Algoritmos de procura com IDA* otimizado
 
 (defstruct no
-  estado   ; estado: lista de listas
-  pai      ; nó pai (ou nil)
-  acao     ; ação que gerou este nó (lista: (op row col))
-  g        ; custo desde o inicial
-  h        ; heurística
-  f)       ; g + h
+  estado
+  pai
+  acao
+  g ;custo do caminho desde o início
+  h ; valor da heurística
+  f ; custo total estimado (g + h)
+)
 
-;;; ----------------------------------------------------------------------------------------------------
-;;; Funções Auxiliares de Algoritmos 
-;;; ----------------------------------------------------------------------------------------------------
 
+;; Adiciona sucessores no fim da fila 
 (defun abertos-bfs (fila-abertos lista-sucessores)
-  "Ordenação para BFS: sucessores adicionados no FIM (FIFO)."
   (append fila-abertos lista-sucessores))
 
+;; Adiciona sucessores no início da pilha 
 (defun abertos-dfs (fila-abertos lista-sucessores)
-  "Ordenação para DFS: sucessores adicionados no INÍCIO (LIFO)."
   (append lista-sucessores fila-abertos))
 
+;; Verifica se um nó já existe numa lista
 (defun no-existe-na-lista (no lista)
-  "Verifica se existe um nó na lista com o mesmo estado."
   (let ((estado-alvo (no-estado no)))
-    (some #'(lambda (n) (equal estado-alvo (no-estado n)))
-          lista)))
+    (some #'(lambda (n) (equal estado-alvo (no-estado n))) lista)))
 
-;;; ----------------------------------------------------------------------------------------------------
-;;; Algoritmos de Procura (BFS, DFS) 
-;;; ----------------------------------------------------------------------------------------------------
+;; Encontra um nó com estado específico numa lista
+(defun encontrar-no-na-lista (estado lista)
+  (find-if #'(lambda (n) (equal estado (no-estado n))) lista))
 
+
+;; BFS - BREADTH-FIRST SEARCH (PROCURA EM LARGURA)
+(defun processar-no-bfs (no-atual fila-restante lista-fechados solucaop func-sucessores operadores gerados expandidos)
+  "Processa um nó no BFS e retorna novo estado da busca."
+  (if (funcall solucaop no-atual)
+      ;; CASO 1: Nó atual é solução - retorna status 'solucao
+      (list :status 'solucao 
+            :no no-atual 
+            :gerados gerados 
+            :expandidos expandidos)
+      ;; CASO 2: Expandir nó - gerar sucessores
+      (let* ((novos-sucessores (funcall func-sucessores no-atual operadores 'bfs))
+             (num-todos-sucessores (length novos-sucessores))
+             ;; Filtra sucessores que já foram visitados (estão em fechados)
+             (sucessores-nao-fechados 
+              (remove-if #'(lambda (s) (no-existe-na-lista s lista-fechados)) 
+                        novos-sucessores)))
+        (list :status 'continua
+              ;; Adiciona sucessores no fim da fila (FIFO)
+              :fila (abertos-bfs fila-restante sucessores-nao-fechados)
+              ;; Move nó atual para lista de fechados
+              :fechados (cons no-atual lista-fechados)
+              ;; Contabiliza os sucessores gerados (mesmo duplicados)
+              :gerados (+ gerados num-todos-sucessores)
+              ;; Incrementa contador de nós expandidos
+              :expandidos (1+ expandidos)))))
+
+
+(defun bfs-iterativo (fila-abertos lista-fechados solucaop func-sucessores operadores gerados expandidos tempo-inicio)
+  (cond
+    ((null fila-abertos)
+     (list :solucao nil 
+           :gerados gerados 
+           :expandidos expandidos
+           :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
+    (t
+     (let* ((resultado (processar-no-bfs (car fila-abertos) (cdr fila-abertos) 
+                                         lista-fechados solucaop func-sucessores 
+                                         operadores gerados expandidos))
+            (status (getf resultado :status)))
+       (if (eq status 'solucao)
+           (list :solucao (getf resultado :no)
+                 :gerados (getf resultado :gerados)
+                 :expandidos (getf resultado :expandidos)
+                 :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second))
+           (bfs-iterativo (getf resultado :fila)
+                         (getf resultado :fechados)
+                         solucaop
+                         func-sucessores
+                         operadores
+                         (getf resultado :gerados)
+                         (getf resultado :expandidos)
+                         tempo-inicio))))))
+
+;; Função principal do BFS 
 (defun bfs (no-inicial solucaop func-sucessores operadores 
-            &optional (fila-abertos (list no-inicial)) (lista-fechados nil))
-  "Algoritmo de Procura na Largura (Breadth-First Search)."
-  (cond
-    ((null fila-abertos) nil)
-    ((funcall solucaop (car fila-abertos)) (car fila-abertos))
-    (t (let* ((no-atual (car fila-abertos))
-              (fila-restante (cdr fila-abertos))
-              (novos-sucessores (funcall func-sucessores no-atual operadores 'bfs))
-              (sucessores-nao-fechados 
-               (remove-if #'(lambda (s) (no-existe-na-lista s lista-fechados)) 
-                          novos-sucessores)))
-         (bfs no-inicial solucaop func-sucessores operadores 
-              (abertos-bfs fila-restante sucessores-nao-fechados)
-              (cons no-atual lista-fechados))))))
+            &optional (fila-abertos (list no-inicial)) (lista-fechados nil) 
+                      (gerados 1) (expandidos 0) (tempo-inicio (get-internal-real-time)))
+  (bfs-iterativo fila-abertos lista-fechados solucaop func-sucessores 
+                 operadores gerados expandidos tempo-inicio))
 
+;; DFS - DEPTH-FIRST SEARCH (PROCURA EM PROFUNDIDADE)
+(defun processar-no-dfs (no-atual fila-restante lista-fechados solucaop func-sucessores operadores prof-max gerados expandidos)
+  "Processa um nó no DFS e retorna novo estado da busca."
+  (if (funcall solucaop no-atual)
+      (list :status 'solucao 
+            :no no-atual 
+            :gerados gerados 
+            :expandidos expandidos)
+      (let* (
+             (novos-sucessores (funcall func-sucessores no-atual operadores 'dfs prof-max))
+             (num-todos-sucessores (length novos-sucessores))
+             (sucessores-nao-fechados 
+              (remove-if #'(lambda (s) (no-existe-na-lista s lista-fechados))
+                        novos-sucessores)))
+        (list :status 'continua
+              :fila (abertos-dfs fila-restante sucessores-nao-fechados)
+              :fechados (cons no-atual lista-fechados)
+              :gerados (+ gerados num-todos-sucessores)
+              :expandidos (1+ expandidos)))))
+
+(defun dfs-iterativo (fila-abertos lista-fechados solucaop func-sucessores operadores prof-max gerados expandidos tempo-inicio)
+  (cond
+    ((null fila-abertos)
+     (list :solucao nil 
+           :gerados gerados 
+           :expandidos expandidos
+           :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
+    (t
+     (let* ((resultado (processar-no-dfs (car fila-abertos) (cdr fila-abertos) 
+                                         lista-fechados solucaop func-sucessores 
+                                         operadores prof-max gerados expandidos))
+            (status (getf resultado :status)))
+       (if (eq status 'solucao)
+           (list :solucao (getf resultado :no)
+                 :gerados (getf resultado :gerados)
+                 :expandidos (getf resultado :expandidos)
+                 :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second))
+           (dfs-iterativo (getf resultado :fila)
+                         (getf resultado :fechados)
+                         solucaop
+                         func-sucessores
+                         operadores
+                         prof-max
+                         (getf resultado :gerados)
+                         (getf resultado :expandidos)
+                         tempo-inicio))))))
+
+;; Função principal do DFS 
 (defun dfs (no-inicial solucaop func-sucessores operadores profundidade-max
-            &optional (fila-abertos (list no-inicial)) (lista-fechados nil))
-  "Algoritmo de Procura na Profundidade (Depth-First Search)."
-  (cond
-    ((null fila-abertos) nil)
-    ((funcall solucaop (car fila-abertos)) (car fila-abertos))
-    (t (let* ((no-atual (car fila-abertos))
-              (fila-restante (cdr fila-abertos))
-              (novos-sucessores (funcall func-sucessores no-atual operadores 'dfs profundidade-max))
-              (sucessores-nao-fechados 
-               (remove-if #'(lambda (s) (no-existe-na-lista s lista-fechados))
-                          novos-sucessores)))
-         (dfs no-inicial solucaop func-sucessores operadores profundidade-max
-              (abertos-dfs fila-restante sucessores-nao-fechados)
-              (cons no-atual lista-fechados))))))
+            &optional (fila-abertos (list no-inicial)) (lista-fechados nil)
+                      (gerados 1) (expandidos 0) (tempo-inicio (get-internal-real-time)))
+  (dfs-iterativo fila-abertos lista-fechados solucaop func-sucessores 
+                 operadores profundidade-max gerados expandidos tempo-inicio))
 
-;;; ----------------------------------------------------------------------------------------------------
-;;; A* - Implementação
-;;; ----------------------------------------------------------------------------------------------------
 
-(defun heuristica-pecas (estado)
-  "Heurística admissível: número mínimo de movimentos restantes = pinos - 1."
-  (max 0 (1- (count-ones estado))))
+;; A* - ALGORITMO A-STAR 
 
-(defun criar-no (estado &optional (pai nil) (acao nil) (g 0))
-  "Cria struct `no` preenchida com g, h, f."
-  (let ((h (heuristica-pecas estado)))
+;; Cria um novo nó com heurística calculada
+(defun criar-no (estado &optional (pai nil) (acao nil) (g 0) (tipo-heuristica 1))
+  (let ((h (heuristica estado tipo-heuristica)))
     (make-no :estado estado :pai pai :acao acao :g g :h h :f (+ g h))))
 
+;; Reconstrói o caminho do nó inicial até o nó final
 (defun reconstruir-caminho (no)
-  "Reconstrói caminho do nó inicial até `no`.
-   Retorna lista de pares (acao . estado) do inicial -> final."
-  (let ((caminho '()))
-    (loop while no do
-      (push (cons (no-acao no) (no-estado no)) caminho)
-      (setf no (no-pai no)))
-    (nreverse caminho)))
+  (labels ((construir (n acc)
+             (if (null n)
+                 acc ; 
+                 (construir (no-pai n) 
+                           (cons (cons (no-acao n) (no-estado n)) acc)))))
+    (construir no nil)))
 
+;; Ordena lista aberta por valor f crescente 
 (defun ordenar-open-por-f (open)
-  "Ordena lista `open` por f ascendente (menor f primeiro)."
   (sort (copy-list open) #'(lambda (a b) (< (no-f a) (no-f b)))))
 
-(defun astar-search (estado-inicial &optional (max-expanded nil))
-  "A* search. Usa open como lista ordenada por f.
-   Devolve plist: (:path <lista acao.estado> :expanded N :found-p t/nil)."
-  (let* ((raiz (criar-no estado-inicial nil nil 0))
-         (open (list raiz))
-         (melhor-aberto (make-hash-table :test 'equal))
-         (fechados (make-hash-table :test 'equal))
-         (expanded 0))
-    (setf (gethash (no-estado raiz) melhor-aberto) 0)
+;; Verifica se estado já foi processado com custo menor ou igual
+(defun estado-ja-processado (estado fechados-alist g-atual)
+  (let ((entrada (assoc estado fechados-alist :test #'equal)))
+    (and entrada (<= (cdr entrada) g-atual))))
+
+;; Verifica se estado está na lista aberta e retorna seu g
+(defun estado-em-open (estado open-list)
+  (let ((no (encontrar-no-na-lista estado open-list)))
+    (if no (no-g no) nil)))
+
+;; Expande um nó no A* - gera e filtra sucessores
+(defun expandir-no-astar (node resto-open fechados-alist tipo-heuristica)
+  (let* ((estado (no-estado node))
+         (g-node (no-g node))
+         (novos-fechados (cons (cons estado g-node) fechados-alist))
+         (sucessores-brutos (sucessores estado))
+         (num-sucessores-totais (length sucessores-brutos))
+         (filhos (mapcar 
+                  #'(lambda (mv)
+                      (let* ((op (nth 0 mv))      ; operador (cd, ce, cc, cb)
+                             (row (nth 1 mv))     ; linha de origem
+                             (col (nth 2 mv))     ; coluna de origem
+                             (novo-estado (nth 3 mv)) ; estado resultante
+                             (novo-g (1+ g-node)))    ; custo incrementa em 1
+                        (list novo-estado novo-g op row col)))
+                  sucessores-brutos))
+         (filhos-validos 
+          (remove-if 
+           #'(lambda (f)
+               (let ((est (first f))  ; estado do filho
+                     (g (second f)))  ; custo g do filho
+                 (or ;; Já foi processado com custo melhor ou igual?
+                     (estado-ja-processado est novos-fechados g)
+                     ;; Já está em abertos com custo melhor ou igual?
+                     (let ((g-open (estado-em-open est resto-open)))
+                       (and g-open (<= g-open g))))))
+           filhos))
+         ;; Cria nós para filhos válidos com heurística
+         (novos-nos 
+          (mapcar 
+           #'(lambda (f)
+               (criar-no (first f) node 
+                        (list (third f) (fourth f) (fifth f))
+                        (second f) tipo-heuristica))
+           filhos-validos))
+         ;; Adiciona novos nós à lista aberta
+         (novo-open (append resto-open novos-nos)))
+    (list :open novo-open 
+          :fechados novos-fechados
+          :num-gerados num-sucessores-totais)))
+
+(defun astar-iterativo (open fechados-alist gerados expandidos tipo-heuristica tempo-inicio)
+  (declare (optimize (speed 3) (safety 0) (space 0) (debug 0)))
+  (cond
+    ((null open)
+     (list :path nil 
+           :expanded expandidos 
+           :generated gerados
+           :found-p nil
+           :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
+    (t
+     (let* (;; Ordena por f para pegar o melhor
+            (open-ordenado (ordenar-open-por-f open))
+            (node (car open-ordenado))      ; Nó com menor f
+            (resto-open (cdr open-ordenado))
+            (estado (no-estado node))
+            (g-node (no-g node)))
+       (cond
+         ((estado-ja-processado estado fechados-alist g-node)
+          (astar-iterativo resto-open fechados-alist gerados expandidos tipo-heuristica tempo-inicio))
+         ((objetivo-p estado)
+          (list :path (reconstruir-caminho node) 
+                :expanded (1+ expandidos) 
+                :generated gerados
+                :found-p t
+                :tempo (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
+         (t
+          (let* ((resultado (expandir-no-astar node resto-open fechados-alist tipo-heuristica))
+                 (novo-open (getf resultado :open))
+                 (novos-fechados (getf resultado :fechados))
+                 (num-filhos (getf resultado :num-gerados))
+                 (novos-gerados (+ gerados num-filhos)))
+            (astar-iterativo novo-open novos-fechados novos-gerados (1+ expandidos) 
+                           tipo-heuristica tempo-inicio))))))))
+
+;; Função principal do A* 
+(defun astar-search (estado-inicial &optional (tipo-heuristica 1) (max-expanded nil))
+  (declare (ignore max-expanded))
+  (let* ((raiz (criar-no estado-inicial nil nil 0 tipo-heuristica))
+         (tempo-inicio (get-internal-real-time)))
+    (astar-iterativo (list raiz) nil 1 0 tipo-heuristica tempo-inicio)))
+
+
+;; Conta número de pinos (1s) no tabuleiro
+;; Usado por algumas heurísticas
+(defun count-ones (state)
+  "Conta número de pinos (1s) no tabuleiro"
+  (if (null state)
+      0
+      (+ (count 1 (car state)) (count-ones (cdr state)))))
+
+;; IDA* - ITERATIVE DEEPENING A* 
+
+(defun ida-star-search-optimized (estado-inicial &optional (tipo-heuristica 2) (limite-maximo most-positive-fixnum) (logging nil))
+  "IDA* otimizado com transposition table funcional"
+  (declare (optimize (speed 3) (safety 0) (space 0) (debug 0)))
+  
+  (let ((tempo-inicio (get-internal-real-time))
+        (iteracao 0)          ; Contador de iterações
+        (total-nos-gerados 0)) ; Contador global
     
-    (loop named search-loop do
-      ;; Verificar limite de expansões
-      (when (and max-expanded (>= expanded max-expanded))
-        (return-from search-loop (list :path nil :expanded expanded :found-p nil)))
+    (labels (
+      ;; DFS limitado por f (f-limiar)
+      (dfs-contorno (no limiar caminho-estados trans-table gerados-local expandidos-local)
+        (let ((f-no (no-f no))
+              (estado (no-estado no)))
+          (cond
+            ((> f-no limiar)
+             (list nil f-no gerados-local expandidos-local trans-table))
+            ((let ((g-prev (cdr (assoc estado trans-table :test #'equal))))
+               (and g-prev (<= g-prev (no-g no))))
+             (list nil most-positive-fixnum gerados-local expandidos-local trans-table))
+            ((objetivo-p estado)
+             (when logging
+               (format t "Solução encontrada! f=~a, g=~a, h=~a~%" f-no (no-g no) (no-h no)))
+             (list (list no) :solucao gerados-local (1+ expandidos-local) trans-table))
+            (t
+             (let* (
+                    (novo-trans-table (cons (cons estado (no-g no)) trans-table))
+                    (sucessores-brutos (sucessores estado))
+                    (novo-caminho (cons estado caminho-estados)))
+               
+               (when (and logging (> (length sucessores-brutos) 0))
+                 (format t "Expandindo: f=~a, ~a sucessores~%" f-no (length sucessores-brutos)))
+               
+               ;; Processa todos os sucessores
+               (processar-sucessores 
+                sucessores-brutos 
+                no 
+                limiar 
+                novo-caminho 
+                novo-trans-table
+                most-positive-fixnum        ; proximo-limite inicial
+                (+ gerados-local (length sucessores-brutos))
+                (1+ expandidos-local)
+                tipo-heuristica))))))
+      ;; Processa lista de sucessores recursivamente
+      (processar-sucessores (sucessores pai limiar caminho trans-table proximo-limite gerados expandidos tipo-h)
+        (if (null sucessores)
+            (list nil proximo-limite gerados expandidos trans-table)
+            (let* ((mv (car sucessores))
+                   (novo-estado (nth 3 mv))
+                   (novo-g (1+ (no-g pai))))
+              
+              (if (member novo-estado caminho :test #'equal)
+                  (processar-sucessores (cdr sucessores) pai limiar caminho trans-table
+                                        proximo-limite gerados expandidos tipo-h)
+
+                  (let* ((filho (criar-no novo-estado pai 
+                                          (list (nth 0 mv) (nth 1 mv) (nth 2 mv))
+                                          novo-g tipo-h))
+
+                         (resultado (dfs-contorno filho limiar caminho trans-table gerados expandidos)))
+                    (destructuring-bind (solucao prox-lim gerados-acc expandidos-acc novo-tt) resultado
+                      (cond
+
+                        ((eq prox-lim :solucao)
+
+                         (list (cons filho solucao) :solucao gerados-acc expandidos-acc novo-tt))
+                        
+                        (t
+                         (let ((novo-proximo-limite (min proximo-limite prox-lim)))
+                           (processar-sucessores (cdr sucessores) pai limiar caminho novo-tt
+                                                 novo-proximo-limite gerados-acc expandidos-acc tipo-h))))))))))
       
-      ;; Verificar se open está vazio
-      (when (null open)
-        (return-from search-loop (list :path nil :expanded expanded :found-p nil)))
-      
-      ;; Ordenar e retirar melhor nó
-      (setq open (ordenar-open-por-f open))
-      (let ((node (pop open)))
-        (unless node
-          (return-from search-loop (list :path nil :expanded expanded :found-p nil)))
+      ;; Função principal do IDA* 
+      (ida-iter (limite gerados-total expandidos-total)
+        (incf iteracao)
         
-        (let* ((estado (no-estado node))
-               (g-node (no-g node))
-               (g-fechado (gethash estado fechados)))
-          
-          ;; Se já expandimos com custo melhor, ignorar
-          (unless (and g-fechado (<= g-fechado g-node))
-            (incf expanded)
-            
-            ;; Verificar objetivo
-            (when (objetivo-p estado)
-              (return-from search-loop 
-                (list :path (reconstruir-caminho node) :expanded expanded :found-p t)))
-            
-            ;; Marcar como fechado
-            (setf (gethash estado fechados) g-node)
-            
-            ;; Expandir sucessores
-            (dolist (mv (sucessores estado))
-              (let* ((op (nth 0 mv))
-                     (row (nth 1 mv))
-                     (col (nth 2 mv))
-                     (novo-estado (nth 3 mv))
-                     (novo-g (1+ g-node))
-                     (g-ja-fechado (gethash novo-estado fechados))
-                     (g-melhor-open (gethash novo-estado melhor-aberto)))
+        (when (and logging (<= iteracao 10))
+          (format t "~%Iteração ~a: Limiar=~a, Nós gerados=~a~%" 
+                  iteracao limite total-nos-gerados))
+        
+        (if (> limite limite-maximo)
+            (list nil gerados-total expandidos-total)
+            (let ((resultado (dfs-contorno (criar-no estado-inicial nil nil 0 tipo-heuristica)
+                                           limite nil nil gerados-total expandidos-total)))
+              (destructuring-bind (solucao prox-lim gerados-acc expandidos-acc tt) resultado
+                (declare (ignore tt)) 
+                (setf total-nos-gerados gerados-acc)
                 
-                ;; Só adicionar se não foi fechado com melhor custo
-                ;; e não está no open com melhor custo
-                (unless (or (and g-ja-fechado (<= g-ja-fechado novo-g))
-                           (and g-melhor-open (<= g-melhor-open novo-g)))
-                  (let ((filho (criar-no novo-estado node (list op row col) novo-g)))
-                    (push filho open)
-                    (setf (gethash novo-estado melhor-aberto) novo-g))))))))
+                (when logging
+                  (format t "Iteração ~a concluída: ~a nós gerados~%" iteracao gerados-acc))
+                
+                (cond
+                  ((eq prox-lim :solucao)
+                   (list solucao gerados-acc expandidos-acc))
+                  
+                  ((= prox-lim most-positive-fixnum)
+                   (list nil gerados-acc expandidos-acc))
+                  
+                  (t
+                   (ida-iter prox-lim gerados-acc expandidos-acc))))))))
       
-      ;; Se chegou aqui, continua o loop
-      )))
+      (when logging
+        (format t "~%=== Iniciando IDA* Otimizado ===~%"))
+      
+      (let* (
+             (raiz (criar-no estado-inicial nil nil 0 tipo-heuristica))
+             (limite-inicial (no-h raiz))
+             (resultado-final (ida-iter limite-inicial 1 0))
+             (tempo-total (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second)))
+        
+        (list :path (when (first resultado-final) 
+                      (reconstruir-caminho (car (last (first resultado-final)))))
+              :expanded (third resultado-final)
+              :generated (second resultado-final)
+              :found-p (not (null (first resultado-final)))
+              :tempo tempo-total)))))
