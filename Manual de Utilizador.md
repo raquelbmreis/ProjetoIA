@@ -1,141 +1,286 @@
-# Manual de Utilizador 
+# Manual de Utilizador - Projeto Solitário  
+**Inteligência Artificial 2025/2026**    
+**Autores:** Rúben Barbeiro [202100668], Raquel Beatriz [202100665], Benildo Pedro [202300053]  
+**Grupo:** 37  
+**Docentes:** Prof. Joaquim Filipe, Eng. Filipe Mariano  
 
-**Unidade Curricular:** Inteligência Artificial    
-**Aluno(s):** Rúben Barbeiro [202100668], Raquel Beatriz [202100665], Benildo Pedro [202300053]   
-**Ano letivo:** 2025/2026    
-**Docentes:** Joaquim Filipe, Filipe Mariano 
+---
 
-## 1. Introdução
+## Índice
+- [Introdução](#introdução)
+- [Requisitos do Sistema](#requisitos-do-sistema)
+- [Instalação](#instalação)
+- [Como Usar o Programa](#como-usar-o-programa)
+- [Descrição das Funcionalidades](#descrição-das-funcionalidades)
+- [Exemplos de Utilização](#exemplos-de-utilização)
+- [Interpretação dos Resultados](#interpretação-dos-resultados)
+- [Resolução de Problemas](#resolução-de-problemas)
+- [Limitações](#limitações)
+- [Dicas e Truques](#dicas-e-truques)
+- [Glossário](#glossário)
+- [Contacto e Suporte](#contacto-e-suporte)
 
-Este manual descreve como utilizar o programa desenvolvido para resolver o puzzle Solitário (Resta Um) recorrendo a algoritmos de procura.  
-Aqui são apresentados os objetivos do programa, o seu funcionamento geral e instruções passo a passo para o utilizador.
+---
 
-## 2. Objetivos do programa
+## Introdução
 
-- Permitir ao utilizador escolher um tabuleiro de Solitário pré-definido e resolver automaticamente o puzzle.  
-- Disponibilizar vários algoritmos de procura (por exemplo, BFS, DFS, A*) para comparação de resultados.  
-- Apresentar a solução do puzzle e estatísticas básicas sobre a execução.
+Bem-vindo ao **Solitário Solver**, um programa desenvolvido em **Common Lisp** para resolver automaticamente o puzzle do Solitário utilizando algoritmos de Inteligência Artificial.
 
-## 3. Requisitos para executar o programa
+### O que é o Solitário?
+O Solitário é um puzzle de tabuleiro jogado individualmente. O tabuleiro tem forma de cruz com **33 posições**, inicialmente preenchidas com pinos, exceto a posição central que começa vazia.
 
-- Interpretador/ambiente Lisp instalado (indicar o que foi usado: por exemplo, SBCL, CLISP, etc.).  
-- Ficheiros do projeto na mesma pasta:
-  - `projeto.lisp`
-  - `puzzle.lisp`
-  - `procura.lisp`
-  - `problemas.dat`  
-- Sistema operativo suportado (por exemplo: Windows / Linux / macOS).
+**Objetivo:** Eliminar todos os pinos até restar apenas um no tabuleiro.
 
-## 4. Instalação e preparação
+**Como jogar:**
+1. Um pino pode saltar sobre outro pino adjacente (horizontal ou verticalmente).  
+2. O pino saltado é removido do tabuleiro.  
+3. O pino que saltou move-se para a casa vazia imediatamente após.  
 
-1. Coloque todos os ficheiros do projeto na mesma diretoria.  
-2. Abra o interpretador Lisp ou o ambiente de desenvolvimento que utiliza.  
-3. Carregue o ficheiro principal:
-   - Exemplo (ajustar ao ambiente):  
-     - No terminal: executar o interpretador Lisp na pasta do projeto e carregar `(load "projeto.lisp")`.  
-4. Verifique se não ocorre nenhuma mensagem de erro ao carregar os ficheiros.
+### O que faz este programa?
+Este programa resolve automaticamente o puzzle utilizando três algoritmos:
+- **BFS** — Breadth-First Search (Procura em Largura)  
+- **DFS** — Depth-First Search (Procura em Profundidade)  
+- **A\*** — Procura informada com heurística  
+- **IDA** — Procura informada com memória eficiente
 
-## 5. Funcionamento geral do programa
+Para cada solução o programa fornece:
+- Sequência de movimentos  
+- Estatísticas de desempenho  
+- Visualização do tabuleiro em cada passo  
 
-De forma geral, o programa segue estes passos:  
-- Pergunta ao utilizador qual o problema (tabuleiro) pretende resolver.  
-- Pergunta qual o algoritmo de procura e, se aplicável, qual a heurística a usar.  
-- Executa a procura e encontra uma solução (se existir).  
-- Mostra a solução ao utilizador e guarda resultados/estatísticas num ficheiro.
+---
 
-## 6. Como utilizar o programa
+## Requisitos do Sistema
 
-### 6.1 Iniciar o programa
+### Software Necessário
 
-1. Inicie o interpretador Lisp.  
-2. Carregue o ficheiro principal do projeto (`projeto.lisp`).  
-3. Chame a função de arranque do programa (por exemplo, `main` ou o nome definido pelo grupo).
+**Sistema Operativo Compatível:**  
+- Windows 10/11  
+- macOS 10.15+  
+- Linux (qualquer distribuição moderna)
 
-### 6.2 Escolher um problema (tabuleiro)
+**Interpretador Common Lisp:**  
 
-1. O programa apresentará uma lista de problemas numerados (correspondentes às entradas do ficheiro `problemas.dat`).  
-2. Introduza o número do problema que pretende resolver (por exemplo, `1` para o Problema A).  
-3. Confirme a seleção se o programa solicitar.
+✅ **LispWorks**: Testado e **garantidamente compatível** com o programa
+ℹ️ Outros: Funcionalmente compatíveis, mas **não testados** neste projeto
 
-### 6.3 Escolher o algoritmo de procura
 
-1. O programa deverá mostrar as opções de algoritmos disponíveis, por exemplo:
-   - 1 – Procura em Largura Primeiro (BFS)  
-   - 2 – Procura em Profundidade Primeiro (DFS)  
-   - 3 – A*  
-   - (outros, se existirem)  
-2. Introduza o número correspondente ao algoritmo desejado.  
+### Hardware Mínimo
+- **Processador:** 1 GHz ou superior  
+- **RAM:** 512 MB (recomendado: 2 GB)  
+- **Espaço em Disco:** 50 MB para Lisp + 5 MB para o programa  
+- **Resolução:** 800x600 ou superior  
 
-### 6.4 Escolher a heurística (se aplicável)
+---
 
-1. Se o algoritmo selecionado for informado (como A*), o programa deverá perguntar qual heurística usar, por exemplo:
-   - 1 – Heurística base  
-   - 2 – Heurística desenvolvida pelo grupo  
-2. Introduza o número da heurística pretendida.  
+## Instalação
 
-### 6.5 Visualizar a solução
+### Passo 1: Instalar Common Lisp
 
-Após a execução:  
-- O programa deve apresentar a sequência de jogadas ou de estados que resolvem o puzzle.  
-- Poderá ser mostrada:
-  - A lista de movimentos (por exemplo, `(cd 4 2)`, `(cc 6 4)`, etc.).  
-  - O tabuleiro antes e depois de cada jogada, ou apenas o tabuleiro inicial e final.  
-- Serão também apresentadas estatísticas de desempenho (por exemplo, número de nós gerados, tempo de execução).
+#### Windows (SBCL)
+1. Aceda a [http://www.sbcl.org/platform-table.html](http://www.sbcl.org/platform-table.html)
+2. Descarregue o instalador (.msi)
+3. Siga as instruções
 
-## 7. Ficheiros usados pelo programa
 
-### 7.1 problemas.dat
 
-- Contém os tabuleiros (problemas) disponíveis para o utilizador.  
-- Cada problema é representado por uma lista, de acordo com a codificação usada no projeto.  
-- O utilizador apenas interage com este ficheiro indiretamente, através da seleção do número do problema.  
+---
 
-### 7.2 Ficheiro(s) de resultados
+### Passo 2: Descarregar o Programa
+1. Descarregue o arquivo ZIP do projeto.  
+2. Extraia os ficheiros numa pasta (ex: `C:\SolitarioSolver` ou `~/SolitarioSolver`).  
+3. Certifique-se de que os seguintes ficheiros estão presentes:     
+projeto.lisp    
+puzzle.lisp 
+procura.lisp    
+Manual de Utilizador.md
 
-- O programa pode gerar um ficheiro com os resultados das execuções (por exemplo, `resultados.dat` ou outro nome definido).  
-- Este ficheiro inclui:
-  - Problema resolvido.  
-  - Algoritmo e heurística usados.  
-  - Estatísticas de desempenho.  
-  - Informação que poderá ser usada para o Manual Técnico.
 
-## 8. Exemplos de utilização
 
-### 8.1 Exemplo 1 – Resolver o Problema A com BFS
+---
 
-1. Carregar `projeto.lisp`.  
-2. Executar a função principal.  
-3. Escolher o problema “1” (Problema A).  
-4. Escolher o algoritmo “1” (BFS).  
-5. Aguardar pela execução e observar:
-   - Mensagens de progresso (se existirem).  
-   - Solução apresentada.  
-   - Estatísticas mostradas no ecrã ou guardadas em ficheiro.
+## Como Usar o Programa
 
-### 8.2 Exemplo 2 – Resolver o Problema B com A* e heurística 2
+### Método 1: Linha de Comandos
 
-1. Carregar `projeto.lisp`.  
-2. Executar a função principal.  
-3. Escolher o problema “2” (Problema B).  
-4. Escolher o algoritmo “3” (A*).  
-5. Quando questionado, escolher a heurística “2”.  
-6. Ver a solução, bem como o tempo de execução e as estatísticas associadas.
+cd C:\SolitarioSolver # Windows     
+cd ~/SolitarioSolver # macOS/Linux  
+sbcl
 
-## 9. Mensagens de erro e problemas frequentes
+Para correr o jogo no seu computador, é necessário fazer load dos ficheiros na mesma diretoria onde estão guardados.    
 
-- **Erro ao carregar ficheiros Lisp**  
-  - Verifique se todos os ficheiros estão na mesma pasta e se os nomes estão corretos.  
+Dentro do interpretador:
 
-- **Problema não encontrado**  
-  - Certifique-se de que o número introduzido corresponde a um problema existente em `problemas.dat`.  
+(load "projeto.lisp")       
+(load "puzzle.lisp")    
+(load "procura.lisp")
 
-- **Programa não encontra solução**  
-  - Pode indicar limitações do algoritmo ou profundidade máxima atingida.  
-  - Tente outro algoritmo ou verifique se o tabuleiro tem solução conhecida.
+(main)
 
-## 10. Limitações do programa (do ponto de vista do utilizador)
+### Método 2: Ficheiro de Inicialização
 
-- O tempo de execução pode ser longo para alguns problemas ou algoritmos.  
-- O consumo de memória pode ser elevado para certos métodos de procura.  
-- O programa pode não apresentar animações gráficas, funcionando apenas em modo texto.  
-- Apenas os problemas presentes em `problemas.dat` podem ser selecionados diretamente (a menos que o utilizador edite o ficheiro manualmente).
+Caso os ficheiros estejam noutro diretório, deve indicar o caminho completo, por exemplo:
+
+(load "c:/home/utilizador/solitario/projeto.lisp")    
+(load "c:/home/utilizador/solitario/puzzle.lisp")     
+(load "c:/home/utilizador/solitario/procura.lisp")
+
+(main)
+
+
+
+
+---
+
+### Menu Principal
+
+===== Menu do Solitário =====   
+1 - Ver tabuleiro de um problema    
+2 - Resolver com BFS    
+3 - Resolver com DFS    
+4 - Resolver com A*     
+5 - Resolver com IDA    
+6 - Sair  
+Escolha uma opção:
+
+
+
+---
+
+## Descrição das Funcionalidades
+
+### 1. Ver Tabuleiro
+Permite visualizar o estado inicial de qualquer problema.
+
+### 2. Resolver com BFS
+Exploração em largura, garante solução ótima, mas alta utilização de memória.
+
+### 3. Resolver com DFS
+Explora profundamente cada ramo, rápido e leve mas não garante solução ótima.
+
+### 4. Resolver com A\*
+Combina eficiência e qualidade da solução com heurísticas informadas.  
+
+| Heurística | Velocidade | Qualidade | Recomendação |
+|-------------|-------------|------------|---------------|
+| Base (mobilidade) | Média | Boa | Problemas médios |
+| Nova (nº de pinos) | **Alta** | **Ótima** | **Todos os problemas** |
+
+### 5. Resolver com IDA 
+combina as vantagens do A* com a eficiência da busca em profundidade limitada.
+
+
+### 6. Sair
+Encerra o programa e guarda resultados em `resultados.txt`.
+
+---
+
+## Exemplos de Utilização
+
+### Exemplo 1: Visualizar Problema
+Escolha uma opção: 1    
+Escolha um problema (1 - 6): 1
+
+
+### Exemplo 2: Resolver com BFS
+Escolha uma opção: 2    
+Escolha um problema (1 - 6): 1  
+Executando BFS...
+
+
+### Exemplo 3: Resolver com A*
+Escolha uma opção: 4    
+Escolha heurística: 2   
+Executando A* (heurística nova)...
+
+---
+
+## Interpretação dos Resultados
+
+Resultados guardados em:
+- Windows: `C:\Users\[User]\Desktop\resultados.txt`
+- macOS/Linux: `~/Desktop/resultados.txt`
+
+### Estrutura do Resultado
+========================================    
+Problema: Problema B    
+Algoritmo: A* (heurística 2)    
+Solução encontrada: SIM     
+Profundidade: 3     
+Nós gerados: 85     
+Nós expandidos: 34  
+Tempo: 0.012s
+
+
+
+**Métricas:**  
+- **Profundidade:** nº de movimentos  
+- **Nós gerados:** total de estados criados  
+- **Penetrância:** profundidade / nós_gerados  
+- **Tempo:** duração total da execução  
+
+---
+
+## Resolução de Problemas
+
+| Problema | Causa | Solução |
+|-----------|--------|----------|
+| Nenhuma solução | Profundidade insuficiente (DFS) | Aumentar limite ou usar A* |
+| Programa lento | BFS em problema grande | Usar A* com heurística nova |
+| Erro de ficheiro | Ficheiros não na mesma pasta | Verificar caminhos |
+| Resultados ausentes | Permissões de escrita | Verificar pasta Desktop |
+| Memória insuficiente | BFS com muitos nós | Usar A* ou DFS |
+| Caracteres estranhos | Falta de UTF-8 | `chcp 65001` no Windows |
+
+---
+
+## Limitações
+
+### Técnicas
+- Interface apenas em texto.  
+- Sem animação de movimentos.  
+- BFS e DFS lentos em problemas grandes.  
+- Não há editor gráfico de tabuleiros.  
+- Não guarda progresso entre execuções.
+
+### Usabilidade
+- Sem opção de *undo*.  
+- Sem ajuda interativa.  
+- Sem histórico de execuções.  
+- Entradas inválidas podem gerar erro.
+
+---
+
+## Dicas e Truques
+
+- **Use sempre A\*** com **heurística nova**.  
+- **Comece pelo Problema A** para testar.  
+- **Compare algoritmos** resolvendo o mesmo problema.  
+- Verifique as métricas em `resultados.txt`.
+
+---
+
+## Glossário
+
+| Termo | Definição |
+|-------|------------|
+| **BFS** | Procura em largura, garante solução mínima. |
+| **DFS** | Procura em profundidade, menos memória. |
+| **A\*** | Procura informada com heurísticas. |
+| **IDA\*** | Procura informada com memória eficiente.|
+| **Heurística** | Estimativa da proximidade à solução. |
+| **Estado** | Configuração atual do tabuleiro. |
+| **Nó** | Representação de um estado na árvore de procura. |
+| **Movimento** | Transição entre dois estados válidos. |
+| **Penetrância** | Eficiência da procura (profundidade/nós). |
+
+---
+
+## Contacto e Suporte
+
+1. Consulte este manual.  
+2. Reveja erros comuns.  
+3. Contacte os autores da disciplina.  
+
+
+---
