@@ -41,51 +41,52 @@
       (cons start (range (1+ start) end))))
 
 ;;; ============================================================================
-;;; VALIDAÇÕES DE MOVIMENTOS
+;;; FUNÇÕES GENÉRICAS DE MOVIMENTO
 ;;; ============================================================================
 
-(defun movimento-simples-valido (state row col drow dcol jogador)
-  "Verifica se um movimento simples (1 casa) é válido.
-   Condições:
-   - Casa origem tem peça do jogador atual
-   - Casa destino está vazia (0)
-   - Casa destino não é NIL (dentro do tabuleiro)"
-  (let* ((r-origem row)
-         (c-origem col)
-         (r-destino (+ row drow))
+(defun aplicar-movimento-simples (state row col drow dcol jogador)
+  "Aplica um movimento simples (1 casa) se válido.
+   Retorna novo estado ou NIL se inválido."
+  (let* ((r-destino (+ row drow))
          (c-destino (+ col dcol))
-         (valor-origem (obter-elemento state r-origem c-origem))
+         (valor-origem (obter-elemento state row col))
          (valor-destino (obter-elemento state r-destino c-destino)))
-    (and
-     (numberp valor-origem)              ; origem existe e não é NIL
-     (= valor-origem jogador)            ; origem tem peça do jogador
-     (numberp valor-destino)             ; destino existe e não é NIL
-     (= valor-destino 0))))       ; destino é válido (não NIL)
+    
+    ;; Verificar validade
+    (when (and (numberp valor-origem)
+               (= valor-origem jogador)
+               (numberp valor-destino)
+               (= valor-destino 0))
+      ;; Mover peça
+      (atualizar-valor 
+       (atualizar-valor state row col 0)
+       r-destino c-destino jogador))))
 
-(defun captura-valida (state row col drow dcol jogador)
-  "Verifica se uma captura (2 casas) é válida.
-   Condições:
-   - Casa origem tem peça do jogador atual
-   - Casa intermediária tem peça do adversário
-   - Casa destino está vazia (0)
-   - Casa destino não é NIL"
+(defun aplicar-captura (state row col drow dcol jogador)
+  "Aplica uma captura (2 casas) se válida.
+   Retorna novo estado ou NIL se inválido."
   (let* ((adversario (if (= jogador 1) 2 1))
-         (r-origem row)
-         (c-origem col)
          (r-meio (+ row drow))
          (c-meio (+ col dcol))
          (r-destino (+ row (* 2 drow)))
          (c-destino (+ col (* 2 dcol)))
-         (valor-origem (obter-elemento state r-origem c-origem))
+         (valor-origem (obter-elemento state row col))
          (valor-meio (obter-elemento state r-meio c-meio))
          (valor-destino (obter-elemento state r-destino c-destino)))
-    (and
-     (numberp valor-origem)              ; origem existe
-     (= valor-origem jogador)            ; origem tem peça do jogador
-     (numberp valor-meio)                ; meio existe
-     (= valor-meio adversario)           ; meio tem peça do adversário
-     (numberp valor-destino)             ; destino existe
-     (= valor-destino 0))))       ; destino é válido (não NIL)
+    
+    ;; Verificar validade
+    (when (and (numberp valor-origem)
+               (= valor-origem jogador)
+               (numberp valor-meio)
+               (= valor-meio adversario)
+               (numberp valor-destino)
+               (= valor-destino 0))
+      ;; Executar captura
+      (atualizar-valor 
+       (atualizar-valor 
+        (atualizar-valor state row col 0)
+        r-meio c-meio 0)
+       r-destino c-destino jogador))))
 
 ;;; ============================================================================
 ;;; OPERADORES SIMPLES (MOVIMENTO DE 1 CASA)
@@ -93,47 +94,19 @@
 
 (defun operador-d (state row col jogador)
   "Move peça 1 casa para DIREITA (col + 1)."
-  (when (movimento-simples-valido state row col 0 1 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-destino row)
-           (c-destino (+ col 1)))
-      (atualizar-valor 
-       (atualizar-valor state r-origem c-origem 0)
-       r-destino c-destino jogador))))
+  (aplicar-movimento-simples state row col 0 1 jogador))
 
 (defun operador-e (state row col jogador)
   "Move peça 1 casa para ESQUERDA (col - 1)."
-  (when (movimento-simples-valido state row col 0 -1 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-destino row)
-           (c-destino (- col 1)))
-      (atualizar-valor 
-       (atualizar-valor state r-origem c-origem 0)
-       r-destino c-destino jogador))))
+  (aplicar-movimento-simples state row col 0 -1 jogador))
 
 (defun operador-c (state row col jogador)
   "Move peça 1 casa para CIMA (row - 1)."
-  (when (movimento-simples-valido state row col -1 0 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-destino (- row 1))
-           (c-destino col))
-      (atualizar-valor 
-       (atualizar-valor state r-origem c-origem 0)
-       r-destino c-destino jogador))))
+  (aplicar-movimento-simples state row col -1 0 jogador))
 
 (defun operador-b (state row col jogador)
   "Move peça 1 casa para BAIXO (row + 1)."
-  (when (movimento-simples-valido state row col 1 0 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-destino (+ row 1))
-           (c-destino col))
-      (atualizar-valor 
-       (atualizar-valor state r-origem c-origem 0)
-       r-destino c-destino jogador))))
+  (aplicar-movimento-simples state row col 1 0 jogador))
 
 ;;; ============================================================================
 ;;; OPERADORES DE CAPTURA (MOVIMENTO DE 2 CASAS)
@@ -141,63 +114,19 @@
 
 (defun operador-cd (state row col jogador)
   "Captura para DIREITA: salta peça adversária e move 2 casas (col + 2)."
-  (when (captura-valida state row col 0 1 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-meio row)
-           (c-meio (+ col 1))
-           (r-destino row)
-           (c-destino (+ col 2)))
-      (atualizar-valor 
-       (atualizar-valor 
-        (atualizar-valor state r-origem c-origem 0)
-        r-meio c-meio 0)
-       r-destino c-destino jogador))))
+  (aplicar-captura state row col 0 1 jogador))
 
 (defun operador-ce (state row col jogador)
   "Captura para ESQUERDA: salta peça adversária e move 2 casas (col - 2)."
-  (when (captura-valida state row col 0 -1 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-meio row)
-           (c-meio (- col 1))
-           (r-destino row)
-           (c-destino (- col 2)))
-      (atualizar-valor 
-       (atualizar-valor 
-        (atualizar-valor state r-origem c-origem 0)
-        r-meio c-meio 0)
-       r-destino c-destino jogador))))
+  (aplicar-captura state row col 0 -1 jogador))
 
 (defun operador-cc (state row col jogador)
   "Captura para CIMA: salta peça adversária e move 2 casas (row - 2)."
-  (when (captura-valida state row col -1 0 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-meio (- row 1))
-           (c-meio col)
-           (r-destino (- row 2))
-           (c-destino col))
-      (atualizar-valor 
-       (atualizar-valor 
-        (atualizar-valor state r-origem c-origem 0)
-        r-meio c-meio 0)
-       r-destino c-destino jogador))))
+  (aplicar-captura state row col -1 0 jogador))
 
 (defun operador-cb (state row col jogador)
   "Captura para BAIXO: salta peça adversária e move 2 casas (row + 2)."
-  (when (captura-valida state row col 1 0 jogador)
-    (let* ((r-origem row)
-           (c-origem col)
-           (r-meio (+ row 1))
-           (c-meio col)
-           (r-destino (+ row 2))
-           (c-destino col))
-      (atualizar-valor 
-       (atualizar-valor 
-        (atualizar-valor state r-origem c-origem 0)
-        r-meio c-meio 0)
-       r-destino c-destino jogador))))
+  (aplicar-captura state row col 1 0 jogador))
 
 ;;; ============================================================================
 ;;; PRIMEIRA JOGADA (RESTRIÇÕES ESPECIAIS)
@@ -238,28 +167,27 @@
 (defun tentar-movimentos (state row col jogador)
   "Tenta todos os 8 movimentos possíveis a partir de uma posição.
    Retorna lista de (operador row col novo-estado)."
-  (let ((result nil))
-    ;; Movimentos simples (1 casa)
-    (let ((novo (operador-d state row col jogador)))
-      (when novo (push (list 'd row col novo) result)))
-    (let ((novo (operador-e state row col jogador)))
-      (when novo (push (list 'e row col novo) result)))
-    (let ((novo (operador-c state row col jogador)))
-      (when novo (push (list 'c row col novo) result)))
-    (let ((novo (operador-b state row col jogador)))
-      (when novo (push (list 'b row col novo) result)))
+  (let ((movimentos nil))
     
-    ;; Capturas (2 casas)
-    (let ((novo (operador-cd state row col jogador)))
-      (when novo (push (list 'cd row col novo) result)))
-    (let ((novo (operador-ce state row col jogador)))
-      (when novo (push (list 'ce row col novo) result)))
-    (let ((novo (operador-cc state row col jogador)))
-      (when novo (push (list 'cc row col novo) result)))
-    (let ((novo (operador-cb state row col jogador)))
-      (when novo (push (list 'cb row col novo) result)))
+    ;; Lista de operadores e seus símbolos
+    (let ((operadores '((d . operador-d)
+                       (e . operador-e)
+                       (c . operador-c)
+                       (b . operador-b)
+                       (cd . operador-cd)
+                       (ce . operador-ce)
+                       (cc . operador-cc)
+                       (cb . operador-cb))))
+      
+      ;; Tentar cada operador
+      (dolist (op operadores)
+        (let* ((simbolo (car op))
+               (funcao (cdr op))
+               (novo-estado (funcall funcao state row col jogador)))
+          (when novo-estado
+            (push (list simbolo row col novo-estado) movimentos)))))
     
-    result))
+    movimentos))
 
 (defun gerar-sucessores-linha (state row cols jogador)
   "Gera sucessores para todas as colunas de uma linha."
