@@ -11,292 +11,280 @@
   (setf system::*heap-reserve* 500000000))
 
 ;; ============================================================================
-;; DEFINIÇÃO DOS PROBLEMAS
+;; FUNÇÕES DO JOGO SOLITÁRIO 2 (2 JOGADORES)
 ;; ============================================================================
-(defparameter *problemas*
-  '(
-    ;; Problema A 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil)
-     (0 0 0 0 0 0 0)
-     (0 0 0 0 0 0 0)
-     (0 0 0 0 1 1 0)
-     (nil nil 0 1 0 nil nil)
-     (nil nil 0 0 0 nil nil))
 
-    ;; Problema B 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil)
-     (0 0 0 0 0 0 0)
-     (0 0 0 1 0 0 0)
-     (0 0 0 1 1 1 0)
-     (nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil))
+;; Tabuleiro inicial do jogo Solitário 2
+(defun tabuleiro-inicial-jogo ()
+  '((nil nil 1 1 1 nil nil)
+    (nil nil 1 1 1 nil nil)
+    (0 0 0 0 0 0 0)
+    (0 0 0 0 0 0 0)
+    (0 0 0 0 0 0 0)
+    (nil nil 2 2 2 nil nil)
+    (nil nil 2 2 2 nil nil)))
 
-    ;; Problema C 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil)
-     (0 0 0 0 1 0 0)
-     (0 0 0 0 1 1 0)
-     (0 0 0 1 1 1 0)
-     (nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil))
-
-    ;; Problema D 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 1 nil nil)
-     (0 0 0 0 1 1 0)
-     (0 0 0 0 1 1 1)
-     (0 0 0 1 1 1 1)
-     (nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil))
-
-    ;; Problema E 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil)
-     (0 0 0 1 1 1 1)
-     (0 0 0 0 1 1 1)
-     (0 0 0 1 1 1 1)
-     (nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil))
-
-    ;; Problema F
-    ((nil nil 1 1 1 nil nil)
-     (nil nil 1 1 1 nil nil)
-     (1 1 1 1 1 1 1)
-     (1 1 1 0 1 1 1)
-     (1 1 1 1 1 1 1)
-     (nil nil 1 1 1 nil nil)
-     (nil nil 1 1 1 nil nil))
-  ))
-
-;;; Cálcula métricas de desempenho dos algoritmos
-
-;; Calcula penetrância do algoritmo
-(defun calcular-penetrancia (profundidade gerados)
-  "Penetrância = profundidade / nós gerados"
-  (cond
-    ((zerop gerados) 0.0)      ; Se não gerou nós, retorna 0
-    ((zerop profundidade) 0.0)  ; Se profundidade é 0, retorna 0
-    (t (/ profundidade gerados 1.0))))
-
-;; Calcula fator de ramificação médio
-(defun calcular-fator-ramificacao (gerados expandidos)
-  "Fator de ramificação médio: (gerados - 1) / expandidos"
-  (if (zerop expandidos)
-      0.0
-      (/ (- gerados 1) expandidos 1.0)))
-
-;; Calcula comprimento do caminho 
-(defun comprimento-caminho (caminho)
-  "Retorna o comprimento do caminho (número de ações, excluindo estado inicial)."
-  (if (or (null caminho) (not (listp caminho)))
-      0
-      (max 0 (1- (length caminho)))))
-
-;; Escrita de resultados no ficheiro resultados.txt no Desktop
-(defun escrever-resultado-ficheiro (nome-problema algoritmo resultado caminho tempo)
-  (let* ((filepath (obter-desktop-path))
-         ;; Extrai valores do resultado
-         (gerados (or (getf resultado :gerados) (getf resultado :generated) 0))
-         (expandidos (or (getf resultado :expandidos) (getf resultado :expanded) 0))
-         (profundidade (comprimento-caminho caminho))
-         ;; Calcula métricas
-         (penetrancia (if (and profundidade (> gerados 0))
-                         (calcular-penetrancia profundidade gerados)
-                         0.0))
-         (fator-ram (calcular-fator-ramificacao gerados expandidos)))
-    
-    ;; Abre ficheiro
-    (with-open-file (stream filepath :direction :output :if-exists :append :if-does-not-exist :create)
-      (format stream "~%========================================~%")
-      (format stream "Problema: ~a~%" nome-problema)
-      (format stream "Algoritmo: ~a~%" algoritmo)
-      (format stream "========================================~%")
-      ;; Se encontrou solução, mostra métricas completas
-      (if caminho
-          (progn
-            (format stream "Solucao encontrada: SIM~%")
-            (format stream "Profundidade da solucao: ~a~%" profundidade)
-            (format stream "Nos gerados: ~a~%" gerados)
-            (format stream "Nos expandidos: ~a~%" expandidos)
-            (format stream "Penetrancia: ~,6f~%" penetrancia)
-            (format stream "Fator de ramificacao medio: ~,6f~%" fator-ram)
-            (format stream "Tempo de execucao: ~,6f segundos~%" tempo)
-            (format stream "~%Caminho da solucao:~%")
-            (dolist (passo caminho)
-              (format stream "  Acao: ~a~%" (car passo))))
-          ;; Se não encontrou solução, mostra apenas básico
-          (progn
-            (format stream "Solucao encontrada: NAO~%")
-            (format stream "Nos gerados: ~a~%" gerados)
-            (format stream "Nos expandidos: ~a~%" expandidos)
-            (format stream "Tempo de execucao: ~,6f segundos~%" tempo)))
-      (format stream "========================================~%~%"))))
-
-
-;; Retorna o caminho completo para resultados.txt no Desktop do utilizador
-(defun obter-desktop-path ()
-  (let ((home (or #+lispworks (lispworks:environment-variable "HOME")  
-                  #+windows (getenv "USERPROFILE")                     
-                  (namestring (user-homedir-pathname)))))              
-    (if home
-        (concatenate 'string (string-right-trim '(#\/ #\\) home)
-                     #+windows "\\Desktop\\resultados.txt"    
-                     #-windows "/Desktop/resultados.txt")     
-        "resultados.txt"))) 
-
-;; Interface para escolher problema
-(defun escolher-problema ()
-  (format t "~%Escolha um problema (1 - ~a): " (length *problemas*))
-  (let ((idx (1- (read)))) ; Ajusta para índice 0-based
-    (if (and (>= idx 0) (< idx (length *problemas*)))
-        (values (nth idx *problemas*) 
-                (format nil "Problema ~a" (code-char (+ 65 idx)))) ;
-        (progn
-          (format t "Indice invalido, escolhendo problema 1.~%")
-          (values (first *problemas*) "Problema A")))))
-
-;; Imprime o tabuleiro na consola formatado
-(defun imprimir-tabuleiro (tab)
-  (format t "~%")
-  (dotimes (i (length tab)) ; Linha
-    (dotimes (j (length (nth i tab))) ; Coluna
-      (let ((c (nth j (nth i tab))))
-        (format t "~a " (cond ((null c) " ")  
-                             ((= c 0) "0")     
-                             ((= c 1) "1")    
-                             (t "?")))))       
+;; Imprime o tabuleiro do jogo com legendas
+(defun imprimir-tabuleiro-jogo (tabuleiro)
+  (format t "~%   1 2 3 4 5 6 7~%")
+  (dotimes (i 7)
+    (format t " ~a " (1+ i))
+    (dotimes (j 7)
+      (let ((val (nth j (nth i tabuleiro))))
+        (format t "~a " 
+                (cond ((null val) " ")
+                      ((= val 0) "○")
+                      ((= val 1) "●")
+                      ((= val 2) "■")
+                      (t "?")))))
     (format t "~%"))
   (format t "~%"))
 
-;; Verifica se um nó é solução (objetivo do jogo)
-(defun solucao-no-p (no)
-  (objetivo-p (no-estado no)))
+;; Verifica se a jogada é válida (formato correto)
+(defun jogada-valida-formato-p (jogada)
+  (and (listp jogada)
+       (= (length jogada) 3)
+       (member (first jogada) '(d e c b cd ce cc cb))
+       (numberp (second jogada))
+       (numberp (third jogada))
+       (>= (second jogada) 1) (<= (second jogada) 7)
+       (>= (third jogada) 1) (<= (third jogada) 7)))
 
-;; Gera sucessores de um nó (estados seguintes possíveis)
-(defun sucessores-para-no (no operadores algoritmo &optional profundidade-max)
-  (declare (ignore operadores)) 
-  (if (and (eq algoritmo 'dfs) profundidade-max (>= (no-g no) profundidade-max))
-      nil ; 
-      (let ((sucessores (sucessores (no-estado no)))) ; Chama função do puzzle.lisp
-        ;; Mapeia cada movimento para um novo nó
-        (mapcar #'(lambda (s)
-                    (criar-no (fourth s)              ; novo estado
-                             no                        ; nó pai
-                             (list (first s) (second s) (third s)) ; ação
-                             (1+ (no-g no))))          ; custo g+1
-                sucessores))))
+;; Valida se a jogada é permitida na primeira rodada
+(defun validar-primeira-jogada (jogada jogador n-jogada)
+  "Verifica se a jogada respeita as restrições da primeira jogada."
+  (if (> n-jogada 1)
+      t  ; Após primeira jogada, qualquer movimento válido é aceito
+      (let ((tipo (first jogada))
+            (linha (second jogada))
+            (coluna (third jogada)))
+        (if (= jogador 1)
+            ;; Jogador 1: só pode jogar 'b' da linha 2, colunas 3-5
+            (and (eq tipo 'b)
+                 (= linha 2)
+                 (>= coluna 3) (<= coluna 5))
+            ;; Jogador 2: só pode jogar 'c' da linha 6, colunas 3-5
+            (and (eq tipo 'c)
+                 (= linha 6)
+                 (>= coluna 3) (<= coluna 5))))))
 
-;; Executa BFS (Breadth-First Search) num problema
-(defun executar-bfs (tab nome-problema)
-  (format t "~%Executando BFS...~%")
-  (let* ((no-inicial (criar-no tab)) ; Cria nó inicial a partir do tabuleiro
-         (resultado (bfs no-inicial #'solucao-no-p #'sucessores-para-no nil))
-         (solucao (getf resultado :solucao))     
-         (tempo (getf resultado :tempo))         
-         (caminho (if solucao (reconstruir-caminho solucao) nil)))
-    ;; Mostra resultado 
-    (if solucao
-        (format t "Solucao encontrada com BFS! (~a passos)~%" (comprimento-caminho caminho))
-        (format t "Nenhuma solucao encontrada com BFS.~%"))
-    ;; Grava resultados no ficheiro
-    (escrever-resultado-ficheiro nome-problema "BFS" resultado caminho tempo)
-    caminho)) 
-
-;; Executa DFS (Depth-First Search) num problema
-(defun executar-dfs (tab nome-problema &optional (prof-max 32)); limite de profundidade para evitar caminhos infinitos
-  (format t "~%Executando DFS (profundidade maxima: ~a)...~%" prof-max)
-  (let* ((no-inicial (criar-no tab))
-         (resultado (dfs no-inicial #'solucao-no-p #'sucessores-para-no nil prof-max))
-         (solucao (getf resultado :solucao))
-         (tempo (getf resultado :tempo))
-         (caminho (if solucao (reconstruir-caminho solucao) nil)))
-    (if solucao
-        (format t "Solucao encontrada com DFS! (~a passos)~%" (comprimento-caminho caminho))
-        (format t "Nenhuma solucao encontrada com DFS.~%"))
-    (escrever-resultado-ficheiro nome-problema (format nil "DFS (prof-max=~a)" prof-max) resultado caminho tempo)
-    caminho))
-
-;; Executa A* (A-Star) 
-(defun executar-astar (tab nome-problema)
-  ;; Menu de escolha de heurística
-  (format t "~%Escolha a heuristica:~%")
-  (format t "1 - Heuristica base (1/(o(x)+1)) - fornecida no enunciado~%")
-  (format t "2 - Heuristica pinos isolados - desenvolvida (melhor para problemas complexos)~%")
-  (format t "3 - Heuristica pinos-menos-1 (admissivel)~%")
-  (format t "Escolha: ")
-  (let ((tipo-heuristica (read)))
-    (if (or (= tipo-heuristica 1) (= tipo-heuristica 2) (= tipo-heuristica 3))
-        (let* ((resultado (pesquisa-astar tab tipo-heuristica)) 
-               (caminho (getf resultado :path))
-               (tempo (getf resultado :tempo)))
-          (if (getf resultado :found-p)
-              (format t "~%Solucao encontrada com A* (heuristica ~a)! (~a passos)~%" 
-                      tipo-heuristica (comprimento-caminho caminho))
-              (format t "~%Nenhuma solucao encontrada com A*.~%"))
-          (escrever-resultado-ficheiro nome-problema (format nil "A* (heuristica ~a)" tipo-heuristica)
-                                      resultado caminho tempo)
-          caminho)
-        ;; Escolha inválida: usa heurística 1 por default
+;; Lê jogada do utilizador
+(defun ler-jogada-humano (jogador n-jogada)
+  "Lê e valida jogada do utilizador."
+  (format t "~%Insira a sua jogada (tipo linha coluna): ")
+  (if (= n-jogada 1)
+      (if (= jogador 1)
+          (format t "~%[Primeira jogada] Use apenas: (b 2 3), (b 2 4) ou (b 2 5)~%")
+          (format t "~%[Primeira jogada] Use apenas: (c 6 3), (c 6 4) ou (c 6 5)~%")))
+  (format t "> ")
+  (let ((jogada (read)))
+    (if (jogada-valida-formato-p jogada)
+        (if (validar-primeira-jogada jogada jogador n-jogada)
+            jogada
+            (progn
+              (format t "~%ERRO: Primeira jogada invalida!~%")
+              (ler-jogada-humano jogador n-jogada)))
         (progn
-          (format t "~%Tipo de heuristica invalido. Usando heuristica base.~%")
-          (let* ((resultado (pesquisa-astar tab 1))
-                 (caminho (getf resultado :path))
-                 (tempo (getf resultado :tempo)))
-            (if (getf resultado :found-p)
-                (format t "~%Solucao encontrada com A*! (~a passos)~%" (comprimento-caminho caminho))
-                (format t "~%Nenhuma solucao encontrada com A*.~%"))
-            (escrever-resultado-ficheiro nome-problema "A* (heuristica 1)" resultado caminho tempo)
-            caminho)))))
+          (format t "~%Jogada invalida! Use o formato: (tipo linha coluna)~%")
+          (ler-jogada-humano jogador n-jogada)))))
 
-;; Executa IDA* 
-(defun executar-ida* (tab nome-problema)
-  (format t "~%=== AVISO: IDA* pode demorar muito para problemas complexos ===~%")
-  (format t "Escolha a heuristica:~%")
-  (format t "1 - Heuristica base (1/(o(x)+1)) - fornecida no enunciado~%")
-  (format t "2 - Heuristica pinos isolados - desenvolvida (melhor para problemas complexos)~%")
-  (format t "Escolha: ")
-  (let ((tipo-heuristica (read)))
-    (format t "~%Ativar logging? (s/n): ")
-    (let* ((resposta (read-line))
-           (logging (or (string-equal resposta "s") (string-equal resposta "sim")
-                        (string-equal resposta "y") (string-equal resposta "yes"))))
-      (if (or (= tipo-heuristica 1) (= tipo-heuristica 2))
-          (let* ((resultado (pesquisa-ida-estrela tab tipo-heuristica most-positive-fixnum logging))
-                 (caminho (getf resultado :path))
-                 (tempo (getf resultado :tempo)))
-            (if (getf resultado :found-p)
-                (format t "~%Solucao encontrada com IDA* (heuristica ~a)! (~a passos)~%" 
-                        tipo-heuristica (comprimento-caminho caminho))
-                (format t "~%Nenhuma solucao encontrada com IDA*.~%"))
-            (escrever-resultado-ficheiro nome-problema (format nil "IDA* (heuristica ~a)" tipo-heuristica)
-                                        resultado caminho tempo)
-            caminho)
-          ;; Heurística inválida: usa 1 por padrão
-          (progn
-            (format t "~%Tipo de heuristica invalido. Usando heuristica base.~%")
-            (let* ((resultado (pesquisa-ida-estrela tab 1 most-positive-fixnum logging))
-                   (caminho (getf resultado :path))
-                   (tempo (getf resultado :tempo)))
-              (if (getf resultado :found-p)
-                  (format t "~%Solucao encontrada com IDA*! (~a passos)~%" (comprimento-caminho caminho))
-                  (format t "~%Nenhuma solucao encontrada com IDA*.~%"))
-              (escrever-resultado-ficheiro nome-problema "IDA* (heuristica 1)" resultado caminho tempo)
-              caminho))))))
+;; Aplica uma jogada ao tabuleiro
+(defun aplicar-jogada (tabuleiro jogada jogador)
+  "Aplica uma jogada (tipo linha coluna) ao tabuleiro.
+   Retorna o novo tabuleiro ou NIL se jogada inválida."
+  (let* ((tipo (first jogada))
+         (linha (second jogada))
+         (coluna (third jogada))
+         (operador-fn (case tipo
+                       (d #'operador-d)
+                       (e #'operador-e)
+                       (c #'operador-c)
+                       (b #'operador-b)
+                       (cd #'operador-cd)
+                       (ce #'operador-ce)
+                       (cc #'operador-cc)
+                       (cb #'operador-cb)
+                       (t nil))))
+    
+    (if operador-fn
+        (let ((novo-estado (funcall operador-fn tabuleiro linha coluna jogador)))
+          (if novo-estado
+              novo-estado
+              (progn
+                (format t "~%ERRO: Jogada invalida! Tente novamente.~%")
+                nil)))
+        (progn
+          (format t "~%ERRO: Operador desconhecido: ~a~%" tipo)
+          nil))))
 
-;; Mostra o resultado de uma execução na consola
-(defun mostrar-resultado (result)
-  (format t "~%===== RESULTADO =====~%")
-  (if (null result)
-      (format t "Nenhum resultado encontrado.~%")
-      (progn
-        (format t "Solucao encontrada com ~a passos:~%" (comprimento-caminho result))
-        (dolist (passo result)
-          (let ((acao (car passo))     ; Ação executada
-                (estado (cdr passo)))  ; Estado resultante
-            (format t "~%Acao: ~a~%" acao)
-            (imprimir-tabuleiro estado))))))
+;; Verifica se o jogador venceu
+(defun verificar-vitoria (tabuleiro jogador)
+  "Verifica se o jogador atingiu o objetivo (usando função do puzzle.lisp)."
+  (objetivo-p tabuleiro jogador))
+
+;; Jogada do computador (NPC)
+(defun jogada-computador (tabuleiro jogador tempo-limite &optional primeira-jogada)
+  "Executa jogada do computador usando algoritmo de procura.
+   Por agora, retorna uma jogada aleatória válida."
+  (format t "~%Computador (Jogador ~a) a pensar...~%" jogador)
+  (format t "Tempo limite: ~a ms~%" tempo-limite)
+  
+  ;; TODO: Chamar função jogar do algoritmo (alfabeta/negamax) do procura.lisp
+  ;; Exemplo: (jogar tabuleiro tempo-limite)
+  
+  ;; Por agora: gera sucessores e escolhe o primeiro válido
+  (let ((sucessores-possiveis (sucessores tabuleiro jogador primeira-jogada)))
+    (if sucessores-possiveis
+        (let* ((escolhido (first sucessores-possiveis))
+               (tipo (first escolhido))
+               (linha (second escolhido))
+               (coluna (third escolhido))
+               (novo-estado (fourth escolhido)))
+          ;; Retorna no formato esperado: ((tipo linha coluna) novo-estado)
+          (list (list tipo linha coluna) novo-estado))
+        ;; Sem movimentos válidos (não deve acontecer)
+        (progn
+          (format t "~%ERRO: Nenhum movimento valido disponivel!~%")
+          (list nil tabuleiro)))))
+
+;; Escreve estatísticas da jogada no log.dat
+(defun escrever-log-jogada (jogada jogador nos-analisados cortes-alfa cortes-beta tempo)
+  (let ((filepath (concatenate 'string 
+                               (string-right-trim '(#\/ #\\) 
+                                                 (or #+lispworks (lispworks:environment-variable "HOME")
+                                                     #+windows (getenv "USERPROFILE")
+                                                     (namestring (user-homedir-pathname))))
+                               #+windows "\\Desktop\\log.dat"
+                               #-windows "/Desktop/log.dat")))
+    (with-open-file (stream filepath :direction :output :if-exists :append :if-does-not-exist :create)
+      (format stream "~%Jogador: ~a~%" jogador)
+      (format stream "Jogada: ~a~%" jogada)
+      (format stream "Nos analisados: ~a~%" nos-analisados)
+      (format stream "Cortes alfa: ~a~%" cortes-alfa)
+      (format stream "Cortes beta: ~a~%" cortes-beta)
+      (format stream "Tempo: ~,6f segundos~%" tempo)
+      (format stream "----------------------------------------~%"))))
+
+;; Loop principal do jogo Humano vs Computador
+(defun jogo-humano-vs-computador ()
+  (format t "~%=== SOLITÁRIO 2 - Humano vs Computador ===~%")
+  (format t "~%Quem começa? (1 - Humano / 2 - Computador): ")
+  (let* ((escolha (read))
+         (humano-jogador (if (= escolha 1) 1 2))
+         (computador-jogador (if (= escolha 1) 2 1)))
+    
+    (format t "~%Tempo limite para o computador (1-20 segundos): ")
+    (let* ((tempo-seg (read))
+           (tempo-ms (* tempo-seg 1000))
+           (tabuleiro (tabuleiro-inicial-jogo))
+           (jogador-atual 1)  ; Jogador 1 sempre começa
+           (n-jogada 1))      ; Contador de jogadas
+      
+      (format t "~%Jogo iniciado!~%")
+      (format t "Humano: Jogador ~a (peças ~a)~%" 
+              humano-jogador 
+              (if (= humano-jogador 1) "●" "■"))
+      (format t "Computador: Jogador ~a (peças ~a)~%" 
+              computador-jogador 
+              (if (= computador-jogador 1) "●" "■"))
+      
+      ;; Loop do jogo
+      (loop
+        (imprimir-tabuleiro-jogo tabuleiro)
+        
+        ;; Verifica vitória do jogador anterior
+        (let ((jogador-anterior (if (= jogador-atual 1) 2 1)))
+          (when (and (> n-jogada 1) 
+                    (verificar-vitoria tabuleiro jogador-anterior))
+            (format t "~%=== JOGO TERMINADO ===~%")
+            (format t "Vencedor: Jogador ~a (~a)!~%" 
+                    jogador-anterior
+                    (if (= jogador-anterior 1) "●" "■"))
+            (return)))
+        
+        (format t "~%Turno do Jogador ~a (~a)~%" 
+                jogador-atual 
+                (if (= jogador-atual 1) "●" "■"))
+        
+        ;; Jogada
+        (let ((novo-tabuleiro nil)
+              (jogada nil))
+          (if (= jogador-atual humano-jogador)
+              ;; Jogada humano
+              (progn
+                (loop
+                  (setf jogada (ler-jogada-humano jogador-atual n-jogada))
+                  (setf novo-tabuleiro (aplicar-jogada tabuleiro jogada jogador-atual))
+                  (when novo-tabuleiro (return))
+                  (format t "~%Movimento invalido! Tente outro.~%"))
+                (format t "~%Jogada aplicada: ~a~%" jogada))
+              ;; Jogada computador
+              (let* ((inicio (get-internal-real-time))
+                     (resultado (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1)))
+                     (fim (get-internal-real-time))
+                     (tempo-decorrido (/ (- fim inicio) internal-time-units-per-second)))
+                (setf jogada (first resultado))
+                (setf novo-tabuleiro (second resultado))
+                (format t "~%Computador jogou: ~a~%" jogada)
+                (format t "Tempo: ~,3f segundos~%" tempo-decorrido)
+                ;; Escreve log (valores dummy por agora)
+                (escrever-log-jogada jogada jogador-atual 0 0 0 tempo-decorrido)))
+          
+          (setf tabuleiro novo-tabuleiro)
+          (setf n-jogada (1+ n-jogada))
+          (setf jogador-atual (if (= jogador-atual 1) 2 1)))))))
+
+;; Loop principal do jogo Computador vs Computador
+(defun jogo-computador-vs-computador ()
+  (format t "~%=== SOLITÁRIO 2 - Computador vs Computador ===~%")
+  (format t "~%Tempo limite para cada jogada (1-20 segundos): ")
+  (let* ((tempo-seg (read))
+         (tempo-ms (* tempo-seg 1000))
+         (tabuleiro (tabuleiro-inicial-jogo))
+         (jogador-atual 1)
+         (n-jogada 1))
+    
+    (format t "~%Jogo iniciado!~%")
+    
+    ;; Loop do jogo
+    (loop
+      (imprimir-tabuleiro-jogo tabuleiro)
+      
+      ;; Verifica vitória do jogador anterior
+      (let ((jogador-anterior (if (= jogador-atual 1) 2 1)))
+        (when (and (> n-jogada 1)
+                  (verificar-vitoria tabuleiro jogador-anterior))
+          (format t "~%=== JOGO TERMINADO ===~%")
+          (format t "Vencedor: Jogador ~a (~a)!~%" 
+                  jogador-anterior
+                  (if (= jogador-anterior 1) "●" "■"))
+          (return)))
+      
+      (format t "~%Turno do Jogador ~a (~a)~%" 
+              jogador-atual 
+              (if (= jogador-atual 1) "●" "■"))
+      
+      ;; Jogada computador
+      (let* ((inicio (get-internal-real-time))
+             (resultado (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1)))
+             (fim (get-internal-real-time))
+             (tempo-decorrido (/ (- fim inicio) internal-time-units-per-second))
+             (jogada (first resultado))
+             (novo-tabuleiro (second resultado)))
+        
+        (format t "~%Computador jogou: ~a~%" jogada)
+        (format t "Tempo: ~,3f segundos~%" tempo-decorrido)
+        
+        ;; Escreve log (valores dummy por agora)
+        (escrever-log-jogada jogada jogador-atual 0 0 0 tempo-decorrido)
+        
+        (setf tabuleiro novo-tabuleiro)
+        (setf n-jogada (1+ n-jogada))
+        (setf jogador-atual (if (= jogador-atual 1) 2 1))
+        
+        ;; Pausa para visualização
+        (format t "~%Pressione ENTER para continuar...")
+        (read-line)))))
 
 ;; Mostra menu de opções ao utilizador
 (defun mostrar-menu ()
@@ -306,12 +294,13 @@
   (format t "3 - Resolver com DFS~%")
   (format t "4 - Resolver com A*~%")
   (format t "5 - Resolver com IDA*~%")
-  (format t "6 - Sair~%")
+  (format t "6 - Jogar Solitario 2 (Humano vs Computador)~%")
+  (format t "7 - Jogar Solitario 2 (Computador vs Computador)~%")
+  (format t "8 - Sair~%")
   (format t "Escolha uma opcao: "))
 
 (defun main ()
   (format t "~%=== Solitario - IA 2025/2026 ===~%")
-  (format t "Resultados serao guardados em: ~a~%~%" (obter-desktop-path))
   (loop
     (mostrar-menu)
     (let ((op (read))) ; Lê opção do utilizador
@@ -344,10 +333,17 @@
          (multiple-value-bind (tab nome) (escolher-problema)
            (mostrar-resultado (executar-ida* tab nome))))
         
-        ;; Opção 6: Sair do programa
+        ;; Opção 6: Jogo Humano vs Computador
         ((= op 6)
-         (format t "~%Saindo...~%")
-         (format t "Resultados guardados em: ~a~%" (obter-desktop-path))
+         (jogo-humano-vs-computador))
+        
+        ;; Opção 7: Jogo Computador vs Computador
+        ((= op 7)
+         (jogo-computador-vs-computador))
+        
+        ;; Opção 8: Sair do programa
+        ((= op 8)
+         (format t "~%A sair...~%")
          (return)) ; Sai do loop
         
         ;; Opção inválida
