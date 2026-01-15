@@ -1,0 +1,708 @@
+
+========================================
+JOGADA #1 | Jogador 1
+========================================
+Movimento: (B 2 3)
+N贸s analisados: 154
+Cortes Alfa: 31
+Cortes Beta: 34
+Profundidade m谩xima: 4
+Tempo: 0.155000 segundos
+========================================
+
+
+========================================
+JOGADA #2 | Jogador 2
+========================================
+Movimento: (C 6 3)
+N贸s analisados: 330
+Cortes Alfa: 50
+Cortes Beta: 47
+Profundidade m谩xima: 4
+Tempo: 0.282000 segundos
+========================================
+
+
+========================================
+JOGADA #3 | Jogador 1
+========================================
+Movimento: (B 1 3)
+N贸s analisados: 244
+Cortes Alfa: 38
+Cortes Beta: 24
+Profundidade m谩xima: 3
+Tempo: 0.206000 segundos
+========================================
+
+
+========================================
+JOGADA #4 | Jogador 2
+========================================
+Movimento: (C 6 4)
+N贸s analisados: 244
+Cortes Alfa: 46
+Cortes Beta: 30
+Profundidade m谩xima: 3
+Tempo: 0.222000 segundos
+========================================
+
+
+========================================
+JOGADA #5 | Jogador 1
+========================================
+Movimento: (B 2 4)
+N贸s analisados: 317
+Cortes Alfa: 49
+Cortes Beta: 34
+Profundidade m谩xima: 3
+Tempo: 0.268000 segundos
+========================================
+
+
+========================================
+JOGADA #6 | Jogador 2
+========================================
+Movimento: (C 6 5)
+N贸s analisados: 311
+Cortes Alfa: 35
+Cortes Beta: 50
+Profundidade m谩xima: 3
+Tempo: 0.270000 segundos
+========================================
+
+
+========================================
+JOGADA #7 | Jogador 1
+========================================
+Movimento: (B 1 4)
+N贸s analisados: 459
+Cortes Alfa: 49
+Cortes Beta: 47
+Profundidade m谩xima: 3
+Tempo: 0.370000 segundos
+========================================
+
+
+========================================
+JOGADA #8 | Jogador 2
+========================================
+Movimento: (C 5 5)
+N贸s analisados: 371
+Cortes Alfa: 56
+Cortes Beta: 40
+Profundidade m谩xima: 3
+Tempo: 0.323000 segundos
+========================================
+
+
+========================================
+JOGADA #9 | Jogador 1
+========================================
+Movimento: (B 3 3)
+N贸s analisados: 342
+Cortes Alfa: 58
+Cortes Beta: 36
+Profundidade m谩xima: 3
+Tempo: 0.294000 segundos
+========================================
+
+
+========================================
+JOGADA #10 | Jogador 2
+========================================
+Movimento: (C 7 3)
+N贸s analisados: 583
+Cortes Alfa: 92
+Cortes Beta: 65
+Profundidade m谩xima: 3
+Tempo: 0.481000 segundos
+========================================
+
+
+========================================
+JOGADA #11 | Jogador 1
+========================================
+Movimento: (B 3 4)
+N贸s analisados: 422
+Cortes Alfa: 60
+Cortes Beta: 49
+Profundidade m谩xima: 3
+Tempo: 0.354000 segundos
+========================================
+
+
+========================================
+JOGADA #12 | Jogador 2
+========================================
+Movimento: (CC 5 4)
+N贸s analisados: 676
+Cortes Alfa: 112
+Cortes Beta: 70
+Profundidade m谩xima: 3
+Tempo: 0.545000 segundos
+========================================
+
+
+========================================
+JOGADA #13 | Jogador 1
+========================================
+Movimento: (CB 2 4)
+N贸s analisados: 225
+Cortes Alfa: 50
+Cortes Beta: 36
+Profundidade m谩xima: 3
+Tempo: 0.189000 segundos
+========================================
+
+
+========================================
+JOGADA #14 | Jogador 2
+========================================
+Movimento: (C 7 4)
+N贸s analisados: 464
+Cortes Alfa: 68
+Cortes Beta: 50
+Profundidade m谩xima: 3
+Tempo: 0.381000 segundos
+========================================
+
+
+========================================
+JOGADA #15 | Jogador 1
+========================================
+Movimento: (CD 4 4)
+N贸s analisados: 388
+Cortes Alfa: 41
+Cortes Beta: 47
+Profundidade m谩xima: 3
+Tempo: 0.332000 segundos
+========================================
+
+
+========================================
+JOGADA #16 | Jogador 2
+========================================
+Movimento: (C 6 4)
+N贸s analisados: 275
+Cortes Alfa: 35
+Cortes Beta: 33
+Profundidade m谩xima: 3
+Tempo: 0.224000 segundos
+========================================
+
+
+========================================
+JOGADA #17 | Jogador 1
+========================================
+Movimento: (B 2 3)
+N贸s analisados: 419
+Cortes Alfa: 33
+Cortes Beta: 48
+Profundidade m谩xima: 3
+Tempo: 0.361000 segundos
+========================================
+
+
+========================================
+JOGADA #18 | Jogador 2
+========================================
+Movimento: (C 7 5)
+N贸s analisados: 265
+Cortes Alfa: 31
+Cortes Beta: 37
+Profundidade m谩xima: 3
+Tempo: 0.252000 segundos
+========================================
+
+
+========================================
+JOGADA #19 | Jogador 1
+========================================
+Movimento: (B 2 5)
+N贸s analisados: 384
+Cortes Alfa: 28
+Cortes Beta: 41
+Profundidade m谩xima: 3
+Tempo: 0.328000 segundos
+========================================
+
+
+========================================
+JOGADA #20 | Jogador 2
+========================================
+Movimento: (C 6 5)
+N贸s analisados: 253
+Cortes Alfa: 15
+Cortes Beta: 51
+Profundidade m谩xima: 3
+Tempo: 0.234000 segundos
+========================================
+
+
+========================================
+JOGADA #21 | Jogador 1
+========================================
+Movimento: (B 1 5)
+N贸s analisados: 454
+Cortes Alfa: 33
+Cortes Beta: 40
+Profundidade m谩xima: 3
+Tempo: 0.339000 segundos
+========================================
+
+
+========================================
+JOGADA #22 | Jogador 2
+========================================
+Movimento: (E 5 3)
+N贸s analisados: 347
+Cortes Alfa: 49
+Cortes Beta: 39
+Profundidade m谩xima: 3
+Tempo: 0.304000 segundos
+========================================
+
+
+========================================
+JOGADA #23 | Jogador 1
+========================================
+Movimento: (B 3 5)
+N贸s analisados: 883
+Cortes Alfa: 60
+Cortes Beta: 68
+Profundidade m谩xima: 3
+Tempo: 0.667000 segundos
+========================================
+
+
+========================================
+JOGADA #24 | Jogador 2
+========================================
+Movimento: (CC 5 5)
+N贸s analisados: 112
+Cortes Alfa: 14
+Cortes Beta: 10
+Profundidade m谩xima: 2
+Tempo: 0.100000 segundos
+========================================
+
+
+========================================
+JOGADA #25 | Jogador 1
+========================================
+Movimento: (CB 2 5)
+N贸s analisados: 174
+Cortes Alfa: 24
+Cortes Beta: 31
+Profundidade m谩xima: 3
+Tempo: 0.163000 segundos
+========================================
+
+
+========================================
+JOGADA #26 | Jogador 2
+========================================
+Movimento: (C 5 4)
+N贸s analisados: 411
+Cortes Alfa: 68
+Cortes Beta: 51
+Profundidade m谩xima: 3
+Tempo: 0.338000 segundos
+========================================
+
+
+========================================
+JOGADA #27 | Jogador 1
+========================================
+Movimento: (B 4 5)
+N贸s analisados: 378
+Cortes Alfa: 52
+Cortes Beta: 47
+Profundidade m谩xima: 3
+Tempo: 0.285000 segundos
+========================================
+
+
+========================================
+JOGADA #28 | Jogador 2
+========================================
+Movimento: (CE 4 4)
+N贸s analisados: 562
+Cortes Alfa: 112
+Cortes Beta: 85
+Profundidade m谩xima: 3
+Tempo: 0.428000 segundos
+========================================
+
+
+========================================
+JOGADA #29 | Jogador 1
+========================================
+Movimento: (B 5 5)
+N贸s analisados: 13
+Cortes Alfa: 2
+Cortes Beta: 0
+Profundidade m谩xima: 1
+Tempo: 0.015000 segundos
+========================================
+
+
+========================================
+JOGADA #2 | Jogador 2
+========================================
+Movimento: (C 6 3)
+N贸s analisados: 356
+Cortes Alfa: 51
+Cortes Beta: 52
+Profundidade m谩xima: 4
+Tempo: 0.310000 segundos
+========================================
+
+
+========================================
+JOGADA #1 | Jogador 1
+========================================
+Movimento: (B 2 3)
+N髎 analisados: 154
+Cortes Alfa: 31
+Cortes Beta: 34
+Profundidade m醲ima: 4
+Tempo: 0.257000 segundos
+========================================
+
+
+========================================
+JOGADA #2 | Jogador 2
+========================================
+Movimento: (C 6 3)
+N髎 analisados: 330
+Cortes Alfa: 50
+Cortes Beta: 47
+Profundidade m醲ima: 4
+Tempo: 0.397000 segundos
+========================================
+
+
+========================================
+JOGADA #3 | Jogador 1
+========================================
+Movimento: (B 1 3)
+N髎 analisados: 244
+Cortes Alfa: 38
+Cortes Beta: 24
+Profundidade m醲ima: 3
+Tempo: 0.276000 segundos
+========================================
+
+
+========================================
+JOGADA #4 | Jogador 2
+========================================
+Movimento: (C 6 4)
+N髎 analisados: 244
+Cortes Alfa: 46
+Cortes Beta: 30
+Profundidade m醲ima: 3
+Tempo: 0.281000 segundos
+========================================
+
+
+========================================
+JOGADA #5 | Jogador 1
+========================================
+Movimento: (B 2 4)
+N髎 analisados: 317
+Cortes Alfa: 49
+Cortes Beta: 34
+Profundidade m醲ima: 3
+Tempo: 0.324000 segundos
+========================================
+
+
+========================================
+JOGADA #6 | Jogador 2
+========================================
+Movimento: (C 6 5)
+N髎 analisados: 311
+Cortes Alfa: 35
+Cortes Beta: 50
+Profundidade m醲ima: 3
+Tempo: 0.346000 segundos
+========================================
+
+
+========================================
+JOGADA #7 | Jogador 1
+========================================
+Movimento: (B 1 4)
+N髎 analisados: 459
+Cortes Alfa: 49
+Cortes Beta: 47
+Profundidade m醲ima: 3
+Tempo: 0.470000 segundos
+========================================
+
+
+========================================
+JOGADA #8 | Jogador 2
+========================================
+Movimento: (C 5 5)
+N髎 analisados: 371
+Cortes Alfa: 56
+Cortes Beta: 40
+Profundidade m醲ima: 3
+Tempo: 0.414000 segundos
+========================================
+
+
+========================================
+JOGADA #9 | Jogador 1
+========================================
+Movimento: (B 3 3)
+N髎 analisados: 342
+Cortes Alfa: 58
+Cortes Beta: 36
+Profundidade m醲ima: 3
+Tempo: 0.346000 segundos
+========================================
+
+
+========================================
+JOGADA #10 | Jogador 2
+========================================
+Movimento: (C 7 3)
+N髎 analisados: 583
+Cortes Alfa: 92
+Cortes Beta: 65
+Profundidade m醲ima: 3
+Tempo: 0.612000 segundos
+========================================
+
+
+========================================
+JOGADA #11 | Jogador 1
+========================================
+Movimento: (B 3 4)
+N髎 analisados: 422
+Cortes Alfa: 60
+Cortes Beta: 49
+Profundidade m醲ima: 3
+Tempo: 0.435000 segundos
+========================================
+
+
+========================================
+JOGADA #12 | Jogador 2
+========================================
+Movimento: (CC 5 4)
+N髎 analisados: 109
+Cortes Alfa: 27
+Cortes Beta: 11
+Profundidade m醲ima: 2
+Tempo: 0.124000 segundos
+========================================
+
+
+========================================
+JOGADA #13 | Jogador 1
+========================================
+Movimento: (CB 2 4)
+N髎 analisados: 225
+Cortes Alfa: 50
+Cortes Beta: 36
+Profundidade m醲ima: 3
+Tempo: 0.248000 segundos
+========================================
+
+
+========================================
+JOGADA #14 | Jogador 2
+========================================
+Movimento: (C 7 4)
+N髎 analisados: 464
+Cortes Alfa: 68
+Cortes Beta: 50
+Profundidade m醲ima: 3
+Tempo: 0.528000 segundos
+========================================
+
+
+========================================
+JOGADA #15 | Jogador 1
+========================================
+Movimento: (CD 4 4)
+N髎 analisados: 388
+Cortes Alfa: 41
+Cortes Beta: 47
+Profundidade m醲ima: 3
+Tempo: 0.389000 segundos
+========================================
+
+
+========================================
+JOGADA #16 | Jogador 2
+========================================
+Movimento: (C 6 4)
+N髎 analisados: 275
+Cortes Alfa: 35
+Cortes Beta: 33
+Profundidade m醲ima: 3
+Tempo: 0.300000 segundos
+========================================
+
+
+========================================
+JOGADA #17 | Jogador 1
+========================================
+Movimento: (B 2 3)
+N髎 analisados: 419
+Cortes Alfa: 33
+Cortes Beta: 48
+Profundidade m醲ima: 3
+Tempo: 0.423000 segundos
+========================================
+
+
+========================================
+JOGADA #18 | Jogador 2
+========================================
+Movimento: (C 7 5)
+N髎 analisados: 265
+Cortes Alfa: 31
+Cortes Beta: 37
+Profundidade m醲ima: 3
+Tempo: 0.312000 segundos
+========================================
+
+
+========================================
+JOGADA #19 | Jogador 1
+========================================
+Movimento: (B 2 5)
+N髎 analisados: 384
+Cortes Alfa: 28
+Cortes Beta: 41
+Profundidade m醲ima: 3
+Tempo: 0.382000 segundos
+========================================
+
+
+========================================
+JOGADA #20 | Jogador 2
+========================================
+Movimento: (C 6 5)
+N髎 analisados: 253
+Cortes Alfa: 15
+Cortes Beta: 51
+Profundidade m醲ima: 3
+Tempo: 0.273000 segundos
+========================================
+
+
+========================================
+JOGADA #21 | Jogador 1
+========================================
+Movimento: (B 1 5)
+N髎 analisados: 454
+Cortes Alfa: 33
+Cortes Beta: 40
+Profundidade m醲ima: 3
+Tempo: 0.451000 segundos
+========================================
+
+
+========================================
+JOGADA #22 | Jogador 2
+========================================
+Movimento: (E 5 3)
+N髎 analisados: 347
+Cortes Alfa: 49
+Cortes Beta: 39
+Profundidade m醲ima: 3
+Tempo: 0.343000 segundos
+========================================
+
+
+========================================
+JOGADA #23 | Jogador 1
+========================================
+Movimento: (B 3 5)
+N髎 analisados: 883
+Cortes Alfa: 60
+Cortes Beta: 68
+Profundidade m醲ima: 3
+Tempo: 0.825000 segundos
+========================================
+
+
+========================================
+JOGADA #24 | Jogador 2
+========================================
+Movimento: (CC 5 5)
+N髎 analisados: 112
+Cortes Alfa: 14
+Cortes Beta: 10
+Profundidade m醲ima: 2
+Tempo: 0.100000 segundos
+========================================
+
+
+========================================
+JOGADA #25 | Jogador 1
+========================================
+Movimento: (CB 2 5)
+N髎 analisados: 174
+Cortes Alfa: 24
+Cortes Beta: 31
+Profundidade m醲ima: 3
+Tempo: 0.177000 segundos
+========================================
+
+
+========================================
+JOGADA #26 | Jogador 2
+========================================
+Movimento: (C 5 4)
+N髎 analisados: 411
+Cortes Alfa: 68
+Cortes Beta: 51
+Profundidade m醲ima: 3
+Tempo: 0.400000 segundos
+========================================
+
+
+========================================
+JOGADA #27 | Jogador 1
+========================================
+Movimento: (B 4 5)
+N髎 analisados: 378
+Cortes Alfa: 52
+Cortes Beta: 47
+Profundidade m醲ima: 3
+Tempo: 0.359000 segundos
+========================================
+
+
+========================================
+JOGADA #28 | Jogador 2
+========================================
+Movimento: (CE 4 4)
+N髎 analisados: 127
+Cortes Alfa: 30
+Cortes Beta: 9
+Profundidade m醲ima: 2
+Tempo: 0.111000 segundos
+========================================
+
+
+========================================
+JOGADA #29 | Jogador 1
+========================================
+Movimento: (B 5 5)
+N髎 analisados: 13
+Cortes Alfa: 2
+Cortes Beta: 0
+Profundidade m醲ima: 1
+Tempo: 0.014000 segundos
+========================================
+
