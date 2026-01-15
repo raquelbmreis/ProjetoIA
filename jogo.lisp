@@ -1,3 +1,4 @@
+;; -- coding: utf-8 --
 ;;;; jogo.lisp - Interface do Jogo Solitário 2
 ;;;; Projeto 2 - Inteligência Artificial 2025/2026
 ;;;; Interação com o utilizador para os modos:
