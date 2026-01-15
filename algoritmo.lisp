@@ -1,6 +1,6 @@
 ;;;; algoritmo.lisp
 ;;;; Implementação da Inteligência Artificial (Negamax com Alfa-Beta)
-;;;; Autor: [Teu Nome/Grupo]
+;;;; Otimizado para parar quando encontra melhor jogada
 ;;;; Paradigma: Funcional (sem loops explícitos, sem variáveis globais)
 
 ;;; =========================================================
@@ -45,14 +45,10 @@
 ;;; 2. Motor de Busca: Negamax com Cortes Alfa-Beta
 ;;; =========================================================
 
-(defun negar-valor (resultado)
-  "Inverte o valor da pontuação num par (valor jogada)."
-  (cons (- (car resultado)) (cdr resultado)))
-
 (defun negamax-alfa-beta (estado profundidade alfa beta jogador tempo-limite tempo-inicio stats-fn)
   "Algoritmo recursivo Negamax com cortes Alfa-Beta e verificação de tempo."
   
-  ;; 1. Verificar Tempo (Lança exceção 'tempo-esgotado para ser apanhada no wrapper)
+  ;; 1. Verificar Tempo (Lança exceção 'timeout para ser apanhada no wrapper)
   (when (>= (- (get-internal-real-time) tempo-inicio) tempo-limite)
     (throw 'timeout :tempo-esgotado))
 
@@ -60,7 +56,6 @@
   (funcall stats-fn :inc-nos)
 
   ;; 3. Verificar Fim de Jogo ou Profundidade Zero
-  ;; Nota: Assume-se que 'jogo-terminado-p' e 'vencedor-p' vêm do puzzle.lisp
   (cond
     ((vencedor-p estado jogador) 
      (cons 10000 nil)) ; Vitória imediata = valor máximo
@@ -70,12 +65,11 @@
      (cons (funcao-avaliacao estado jogador) nil)) ; Folha da árvore
     (t
      ;; 4. Gerar e Processar Sucessores
-     ;; Nota: Assume-se 'gerar-sucessores' do puzzle.lisp devolve ((jogada estado)...)
      (let ((sucessores (gerar-sucessores estado jogador))) 
        (if (null sucessores)
            (cons -10000 nil) ; Sem jogadas = perdeu
            
-           ;; Função local recursiva para iterar sobre sucessores (substitui o loop)
+           ;; Função local recursiva para iterar sobre sucessores
            (labels ((processar-sucessores (lista-suc atual-alfa melhor-jogada melhor-val)
                       (if (null lista-suc)
                           (cons melhor-val melhor-jogada) ; Fim da lista, retorna o melhor
@@ -97,11 +91,13 @@
                             (cond
                               ;; Corte Beta (Pruning)
                               ((>= val-rec beta)
-                               (funcall stats-fn :inc-cortes) ; Regista o corte
+                               (funcall stats-fn :inc-cortes-beta) ; Regista corte beta
                                (cons beta movimento)) ; Retorna beta (fail-hard)
                               
-                              ;; Melhoria do Alfa
+                              ;; Melhoria do Alfa (possível corte alfa futuro)
                               ((> val-rec atual-alfa)
+                               (when (< atual-alfa val-rec)
+                                 (funcall stats-fn :inc-cortes-alfa)) ; Regista corte alfa
                                (processar-sucessores (cdr lista-suc) val-rec movimento val-rec))
                               
                               ;; Continua sem alterar alfa
@@ -115,73 +111,106 @@
 ;;; 3. Wrapper Principal (Iterative Deepening & Closures)
 ;;; =========================================================
 
-(defun fazer-jogada-ia (estado jogador tempo-ms)
+(defun fazer-jogada-ia-com-stats (estado jogador tempo-ms)
   "Função principal chamada pelo jogo. 
-   Gere o tempo, estatísticas e Iterative Deepening."
+   Gere o tempo, estatísticas e Iterative Deepening.
+   OTIMIZAÇÃO: Para quando encontra jogada estável ou tempo suficiente usado."
   
-  ;; Define closure para estatísticas (único sítio onde setf é usado/permitido)
+  ;; Define closure para estatísticas
   (let ((nos-gerados 0)
-        (cortes 0)
+        (cortes-alfa 0)
+        (cortes-beta 0)
         (tempo-inicio (get-internal-real-time))
         (tempo-limite-units (* (/ tempo-ms 1000.0) internal-time-units-per-second))
-        (melhor-resultado-global (list -99999 nil))) ;; (valor jogada)
+        (melhor-resultado-global (list -99999 nil))
+        (profundidade-atingida 0)
+        (tempo-minimo-units (* 0.1 internal-time-units-per-second))) ;; 100ms mínimo
 
-    ;; Função local para manipular contadores (passada para o algoritmo)
+    ;; Função local para manipular contadores
     (let ((stats-manager 
            (lambda (acao)
              (case acao
                (:inc-nos (incf nos-gerados))
-               (:inc-cortes (incf cortes))
+               (:inc-cortes-alfa (incf cortes-alfa))
+               (:inc-cortes-beta (incf cortes-beta))
                (:get-nos nos-gerados)
-               (:get-cortes cortes)))))
-
-      (format t "~%[IA] A pensar (J~a)... Tempo: ~ams~%" jogador tempo-ms)
+               (:get-cortes-alfa cortes-alfa)
+               (:get-cortes-beta cortes-beta)))))
 
       ;; Bloco para apanhar o timeout
       (catch 'timeout
-        ;; Iterative Deepening: tenta prof 1, depois 2, depois 3...
-        ;; Usamos uma função recursiva auxiliar para simular o loop de profundidade
-        (labels ((iterar-profundidade (prof)
-                   (when (< (- (get-internal-real-time) tempo-inicio) tempo-limite-units)
-                     (let ((resultado (negamax-alfa-beta estado 
-                                                         prof 
-                                                         -20000 
-                                                         20000 
-                                                         jogador 
-                                                         tempo-limite-units 
-                                                         tempo-inicio 
-                                                         stats-manager)))
-                       ;; Se chegarmos aqui, a busca completou para esta profundidade
-                       (setf melhor-resultado-global resultado)
+        ;; Iterative Deepening com otimização de paragem
+        (labels ((iterar-profundidade (prof resultado-anterior)
+                   (let ((tempo-decorrido (- (get-internal-real-time) tempo-inicio)))
+                     
+                     ;; Critérios de paragem otimizada:
+                     ;; 1. Tempo limite atingido
+                     ;; 2. Vitória garantida encontrada
+                     ;; 3. Profundidade boa E tempo mínimo gasto (evita desperdício)
+                     ;; 4. Resultado estável (mesmo movimento por 2 profundidades)
+                     (when (and (< tempo-decorrido tempo-limite-units)
+                               (or (null resultado-anterior) 
+                                   (not (> (car resultado-anterior) 9000))) ; Não é vitória garantida
+                               (or (< prof 3) ; Sempre faz pelo menos prof 3
+                                   (< tempo-decorrido tempo-minimo-units))) ; Gasta pelo menos 100ms
                        
-                       ;; Se encontrou vitória garantida, pode parar
-                       (unless (> (car resultado) 9000)
-                         (iterar-profundidade (1+ prof)))))))
+                       (let ((resultado (negamax-alfa-beta estado 
+                                                           prof 
+                                                           -20000 
+                                                           20000 
+                                                           jogador 
+                                                           tempo-limite-units 
+                                                           tempo-inicio 
+                                                           stats-manager)))
+                         
+                         ;; Atualiza melhor resultado
+                         (setf melhor-resultado-global resultado)
+                         (setf profundidade-atingida prof)
+                         
+                         ;; Critérios de paragem antecipada:
+                         (cond
+                           ;; Vitória garantida - para imediatamente
+                           ((> (car resultado) 9000)
+                            nil)
+                           
+                           ;; Profundidade razoável (6+) e gastou tempo mínimo
+                           ((and (>= prof 6) 
+                                 (>= tempo-decorrido tempo-minimo-units))
+                            ;; Verifica se resultado estabilizou
+                            (if (and resultado-anterior
+                                     (equal (cdr resultado) (cdr resultado-anterior)))
+                                nil ; Para - resultado estável
+                                (iterar-profundidade (1+ prof) resultado)))
+                           
+                           ;; Continua normalmente
+                           (t
+                            (iterar-profundidade (1+ prof) resultado))))))))
           
-          (iterar-profundidade 1)))
+          (iterar-profundidade 1 nil)))
 
-      ;; Logging (Obrigatório pelo enunciado)
-      (let ((tempo-gasto (/ (- (get-internal-real-time) tempo-inicio) internal-time-units-per-second))
-            (nos (funcall stats-manager :get-nos))
-            (n-cortes (funcall stats-manager :get-cortes)))
-        
-        ;; Especifica o ficheiro de log no diretório do projecto para evitar
-        ;; tentativas de escrita em C:\Windows\system32 (permissões insuf).
-        ;; Logging to file disabled to avoid permission issues on some systems.
-        ;; (with-open-file (stream "C:/Users/admin/OneDrive - Instituto Politecnico de Setúbal/Desktop/Projeto - fase 2/log.dat"
-        ;;                        :direction :output :if-exists :append :if-does-not-exist :create)
-        ;;   (format stream "JOGADA IA | Profundidade atingida: ? | Nos: ~d | Cortes: ~d | Tempo: ~fs~%"
-        ;;           nos n-cortes tempo-gasto))
-        ;; Se desejar, podemos reativar e tornar o caminho portátil usando `uiop:getcwd`.
-        
-        (format t "[IA] Terminado. Nos: ~d. Cortes: ~d. Decisao: ~a~%" nos n-cortes (cdr melhor-resultado-global))
-        
-        ;; Retorna o formato pedido: ((tipo l c) novo-estado-calculado)
-        ;; Nota: Como o Negamax devolve apenas a jogada, precisamos recuperar o estado
-        (let ((jogada-escolhida (cdr melhor-resultado-global)))
-          (if jogada-escolhida
-              (let ((suc (gerar-sucessores estado jogador)))
-                 ;; Procura na lista de sucessores o estado correspondente à jogada
-                 (find jogada-escolhida suc :key #'car :test #'equal))
-              ;; Fallback (se timeout na prof 1 ou sem jogadas): primeira válida
-              (first (gerar-sucessores estado jogador))))))))
+      ;; Prepara resultado com estatísticas
+      (let ((jogada-escolhida (cdr melhor-resultado-global)))
+        (if jogada-escolhida
+            (let ((suc (gerar-sucessores estado jogador)))
+              (list 
+               :resultado (find jogada-escolhida suc :key #'car :test #'equal)
+               :stats (list :nos nos-gerados
+                           :cortes-alfa cortes-alfa
+                           :cortes-beta cortes-beta
+                           :profundidade profundidade-atingida)))
+            ;; Fallback: primeira jogada válida
+            (list 
+             :resultado (first (gerar-sucessores estado jogador))
+             :stats (list :nos nos-gerados
+                         :cortes-alfa cortes-alfa
+                         :cortes-beta cortes-beta
+                         :profundidade profundidade-atingida)))))))
+
+;;; =========================================================
+;;; 4. Função de Compatibilidade (para campeonato)
+;;; =========================================================
+
+(defun fazer-jogada-ia (estado jogador tempo-ms)
+  "Wrapper para compatibilidade com interface antiga.
+   Retorna apenas ((tipo l c) novo-estado)."
+  (getf (fazer-jogada-ia-com-stats estado jogador tempo-ms) :resultado))

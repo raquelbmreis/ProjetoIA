@@ -1,4 +1,4 @@
-;;;; projeto.lisp - Interface do Jogo Solitário 2
+;;;; jogo.lisp - Interface do Jogo Solitário 2
 ;;;; Projeto 2 - Inteligência Artificial 2025/2026
 ;;;; Interação com o utilizador para os modos:
 ;;;;   1. Humano vs Computador
@@ -174,44 +174,79 @@
    Nota: Assume que é sempre o Jogador 1 a jogar (ajustar conforme necessário)."
   (fazer-jogada-ia estado 1 tempo-ms))
 
-(defun jogada-computador (tabuleiro jogador tempo-limite &optional primeira-jogada silencioso)
+(defun jogada-computador (tabuleiro jogador tempo-limite &optional primeira-jogada)
   "Executa jogada do computador usando algoritmo do algoritmo.lisp.
-   Retorna ((tipo linha coluna) novo-estado).
-   Se silencioso=T, não mostra mensagens de debug da IA."
+   Retorna (resultado estatisticas) onde:
+   - resultado: ((tipo linha coluna) novo-estado)
+   - estatisticas: plist com :nos :cortes-alfa :cortes-beta :tempo :profundidade"
   (declare (ignore primeira-jogada))
   
-  (unless silencioso
-    (format t "~%Computador ~a (~a) a pensar... [Limite: ~a ms]~%" 
-            jogador
-            (if (= jogador 1) "●" "■")
-            tempo-limite))
+  (format t "~%⏳ Computador ~a (~a) a pensar...~%" 
+          jogador
+          (if (= jogador 1) "●" "■"))
   
-  ;; Chama a função fazer-jogada-ia do algoritmo.lisp
-  (let ((resultado (fazer-jogada-ia tabuleiro jogador tempo-limite)))
-    (if resultado
-        resultado
+  ;; Chama a função fazer-jogada-ia-com-stats do algoritmo.lisp
+  (let* ((inicio (get-internal-real-time))
+         (resultado-completo (fazer-jogada-ia-com-stats tabuleiro jogador tempo-limite))
+         (fim (get-internal-real-time))
+         (tempo-real (/ (- fim inicio) internal-time-units-per-second))
+         (jogada-e-estado (getf resultado-completo :resultado))
+         (stats (getf resultado-completo :stats)))
+    
+    ;; Adiciona tempo real às estatísticas
+    (setf (getf stats :tempo) tempo-real)
+    
+    (if jogada-e-estado
+        (list jogada-e-estado stats)
         (progn
           (format t "~%ERRO: IA não retornou jogada válida!~%")
-          (list nil tabuleiro)))))
+          (list (list nil tabuleiro) stats)))))
 
 ;;; ============================================================================
 ;;; LOGGING DE ESTATÍSTICAS
 ;;; ============================================================================
 
-(defun escrever-log-jogada (jogada jogador nos-analisados cortes tempo)
-  "Escreve estatísticas da jogada no ficheiro log.dat.
-   Formato: Jogador, Jogada, Nós analisados, Cortes, Tempo."
-  (let ((filepath (obter-desktop-path-log)))
+(defun escrever-log-jogada (jogada jogador n-jogada stats)
+  "Escreve estatísticas da jogada no ficheiro log.dat e no ecrã.
+   stats é um plist com :nos :cortes-alfa :cortes-beta :tempo :profundidade"
+  (let ((filepath (obter-desktop-path-log))
+        (nos (getf stats :nos 0))
+        (cortes-alfa (getf stats :cortes-alfa 0))
+        (cortes-beta (getf stats :cortes-beta 0))
+        (tempo (getf stats :tempo 0.0))
+        (profundidade (getf stats :profundidade 0)))
+    
+    ;; Mostra no ecrã
+    (format t "~%┌────────────────── ESTATÍSTICAS ──────────────────┐~%")
+    (format t "│  Jogada #~a | Jogador ~a (~a)                    ~:[~; ~]│~%" 
+            n-jogada
+            jogador 
+            (if (= jogador 1) "●" "■")
+            (< n-jogada 10))
+    (format t "│  Movimento: ~a~%" jogada)
+    (format t "│  ────────────────────────────────────────────── │~%")
+    (format t "│  📊 Nós analisados:  ~a~:[~*~;~20t~]│~%" nos (< nos 1000000))
+    (format t "│  ✂️  Cortes Alfa:     ~a~:[~*~;~20t~]│~%" cortes-alfa (< cortes-alfa 1000000))
+    (format t "│  ✂️  Cortes Beta:     ~a~:[~*~;~20t~]│~%" cortes-beta (< cortes-beta 1000000))
+    (format t "│  📈 Profundidade:    ~a~:[~*~;~20t~]│~%" profundidade (< profundidade 100))
+    (format t "│  ⏱️  Tempo gasto:     ~,3f segundos~:[~*~;~10t~]│~%" tempo (< tempo 10))
+    (format t "└──────────────────────────────────────────────────┘~%")
+    
+    ;; Escreve no ficheiro
     (with-open-file (stream filepath 
                            :direction :output 
                            :if-exists :append 
                            :if-does-not-exist :create)
-      (format stream "~%Jogador: ~a~%" jogador)
-      (format stream "Jogada: ~a~%" jogada)
-      (format stream "Nós analisados: ~a~%" nos-analisados)
-      (format stream "Cortes: ~a~%" cortes)
+      (format stream "~%========================================~%")
+      (format stream "JOGADA #~a | Jogador ~a~%" n-jogada jogador)
+      (format stream "========================================~%")
+      (format stream "Movimento: ~a~%" jogada)
+      (format stream "Nós analisados: ~a~%" nos)
+      (format stream "Cortes Alfa: ~a~%" cortes-alfa)
+      (format stream "Cortes Beta: ~a~%" cortes-beta)
+      (format stream "Profundidade máxima: ~a~%" profundidade)
       (format stream "Tempo: ~,6f segundos~%" tempo)
-      (format stream "----------------------------------------~%"))))
+      (format stream "========================================~%~%"))))
 
 ;;; ============================================================================
 ;;; MODO 1: HUMANO VS COMPUTADOR
@@ -287,16 +322,14 @@
                 (format t "~%✓ Jogada aplicada: ~a~%" jogada))
               
               ;; Jogada do computador
-              (let* ((inicio (get-internal-real-time))
-                     (resultado (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1) t))
-                     (fim (get-internal-real-time))
-                     (tempo-decorrido (/ (- fim inicio) internal-time-units-per-second)))
+              (let* ((resultado-completo (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1)))
+                     (resultado (first resultado-completo))
+                     (stats (second resultado-completo)))
                 (setf jogada (first resultado))
                 (setf novo-tabuleiro (second resultado))
-                (format t "~%🤖 Computador jogou: ~a  [~,3fs]~%" jogada tempo-decorrido)
                 
-                ;; TODO: Extrair estatísticas reais do algoritmo
-                (escrever-log-jogada jogada jogador-atual 0 0 tempo-decorrido)))
+                ;; Escreve estatísticas (ecrã e ficheiro)
+                (escrever-log-jogada jogada jogador-atual n-jogada stats)))
           
           (setf tabuleiro novo-tabuleiro)
           (setf n-jogada (1+ n-jogada))
@@ -362,30 +395,18 @@
       (imprimir-tabuleiro-jogo tabuleiro)
       
       ;; Jogada do computador
-      (format t "~%⏳ A processar...~%")
-      (let* ((inicio (get-internal-real-time))
-             (resultado (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1) t))
-             (fim (get-internal-real-time))
-             (tempo-decorrido (/ (- fim inicio) internal-time-units-per-second))
+      (let* ((resultado-completo (jogada-computador tabuleiro jogador-atual tempo-ms (= n-jogada 1)))
+             (resultado (first resultado-completo))
+             (stats (second resultado-completo))
              (jogada (first resultado))
              (novo-tabuleiro (second resultado)))
-        
-        ;; Mostra resultado da jogada
-        (format t "~%┌────────────────────────────────────────┐~%")
-        (format t "│  ✓ Movimento: ~a                      ~:[~;~]│~%" 
-                jogada
-                (< (length (format nil "~a" jogada)) 10))
-        (format t "│  ⏱  Tempo: ~,3f segundos               ~:[~; ~]│~%" 
-                tempo-decorrido
-                (< tempo-decorrido 10))
-        (format t "└────────────────────────────────────────┘~%")
         
         ;; Mostra tabuleiro DEPOIS da jogada
         (format t "~%Resultado após jogada:~%")
         (imprimir-tabuleiro-jogo novo-tabuleiro)
         
-        ;; TODO: Extrair estatísticas reais do algoritmo
-        (escrever-log-jogada jogada jogador-atual 0 0 tempo-decorrido)
+        ;; Escreve estatísticas (ecrã e ficheiro)
+        (escrever-log-jogada jogada jogador-atual n-jogada stats)
         
         (setf tabuleiro novo-tabuleiro)
         (setf n-jogada (1+ n-jogada))
@@ -442,40 +463,4 @@
          (return))
         
         ;; Opção inválida
-        (t (format t "~%Opção inválida. Escolha 1, 2 ou 3.~%"))))))
-
-
-;;; ============================================================================
-;;; FUNÇÕES ANTIGAS DO PROJETO 1 (COMENTADAS)
-;;; ============================================================================
-;; As funções abaixo fazem parte do Projeto 1 (Solitário versão puzzle)
-;; e foram mantidas comentadas para referência, mas não são usadas no Projeto 2.
-
-#|
-(defparameter *problemas*
-  '(
-    ;; Problema A 
-    ((nil nil 0 0 0 nil nil)
-     (nil nil 0 0 0 nil nil)
-     (0 0 0 0 0 0 0)
-     (0 0 0 0 0 0 0)
-     (0 0 0 0 1 1 0)
-     (nil nil 0 1 0 nil nil)
-     (nil nil 0 0 0 nil nil))
-    ;; ... outros problemas
-  ))
-
-(defun calcular-penetrancia (profundidade gerados) ...)
-(defun calcular-fator-ramificacao (gerados expandidos) ...)
-(defun comprimento-caminho (caminho) ...)
-(defun escrever-resultado-ficheiro (nome-problema algoritmo resultado caminho tempo) ...)
-(defun escolher-problema () ...)
-(defun imprimir-tabuleiro (tab) ...)
-(defun solucao-no-p (no) ...)
-(defun sucessores-para-no (no operadores algoritmo &optional profundidade-max) ...)
-(defun executar-bfs (tab nome-problema) ...)
-(defun executar-dfs (tab nome-problema &optional (prof-max 32)) ...)
-(defun executar-astar (tab nome-problema) ...)
-(defun executar-ida* (tab nome-problema) ...)
-(defun mostrar-resultado (result) ...)
-|#
+        (t (format t "~%Opcao invalida. Escolha 1, 2 ou 3.~%"))))))
